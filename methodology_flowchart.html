@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auckland // Night Grid — Methodology Flowchart</title>
+<style>
+  :root { --ink:#111; --hl:#ffee00; --out:#e6007e;
+          --c1:#1565c0; --c2:#795548; --c3:#00838f;
+          --c4:#2e7d32; --c5:#ef6c00; --c6:#6a1b9a;
+          --font:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:#fff; color:var(--ink);
+               font:10.5px/1.35 var(--font); }
+  #page { max-width:1560px; margin:0 auto; padding:26px 28px 40px; }
+  h1 { font-size:17px; margin:0 0 2px; letter-spacing:.3px; }
+  .sub { font-size:11px; color:#444; margin-bottom:10px; }
+  #printbtn { float:right; font:11px var(--font); padding:6px 14px;
+              border:1px solid #111; background:#fff; cursor:pointer; }
+  #printbtn:hover { background:var(--hl); }
+
+  /* ---- pipeline at a glance ---- */
+  .glance { display:flex; align-items:stretch; gap:0; margin:10px 0 12px;
+            border:2px solid var(--ink); }
+  .gstep { flex:1; padding:7px 10px 8px; border-right:1px solid #bbb; }
+  .gstep:last-child { border-right:none; background:var(--out); color:#fff; }
+  .gstep b { display:block; font-size:11px; letter-spacing:.4px; }
+  .gstep small { display:block; color:#555; margin-top:2px; line-height:1.3; }
+  .gstep:last-child small { color:#ffd9ee; }
+  .gnum { display:inline-block; font-weight:700; color:#999; margin-right:4px; }
+  .gstep:last-child .gnum { color:#ffb3da; }
+
+  /* ---- columns ---- */
+  .cols { display:grid; grid-template-columns:repeat(6, 1fr); gap:0 10px;
+          align-items:start; }
+  .col { display:flex; flex-direction:column; }
+  .colhead { border-top:5px solid; padding:5px 2px 7px; margin-bottom:2px; }
+  .colhead .q { font-weight:700; font-size:11.5px; }
+  .colhead .a { color:#555; font-size:10px; }
+  .col1 .colhead { border-color:var(--c1); } .col1 .colhead .q { color:var(--c1); }
+  .col2 .colhead { border-color:var(--c2); } .col2 .colhead .q { color:var(--c2); }
+  .col3 .colhead { border-color:var(--c3); } .col3 .colhead .q { color:var(--c3); }
+  .col4 .colhead { border-color:var(--c4); } .col4 .colhead .q { color:var(--c4); }
+  .col5 .colhead { border-color:var(--c5); } .col5 .colhead .q { color:var(--c5); }
+  .col6 .colhead { border-color:var(--c6); } .col6 .colhead .q { color:var(--c6); }
+
+  .box { border:2px solid var(--ink); padding:6px 8px; background:#fff; }
+  .op  { border:1px dashed #555; font-style:italic; color:#222;
+         padding:5px 8px; background:#fff; }
+  .op b, .op code { font-style:normal; }
+  .mid { background:var(--hl); border:2px solid var(--ink); font-weight:600;
+         padding:6px 8px; }
+  .fin { background:var(--out); color:#fff; border:2px solid var(--out);
+         font-weight:700; padding:6px 8px; }
+  .fin2{ background:#fff; color:var(--out); border:2px solid var(--out);
+         font-weight:700; padding:6px 8px; }
+  .arrow { text-align:center; font-size:11px; line-height:1.5; color:#111; }
+
+  /* cross-column input chips — color matches the source column */
+  .chip { display:inline-block; font-style:normal; font-weight:600;
+          font-size:8.5px; letter-spacing:.2px; padding:0 5px;
+          border:1.5px solid; border-radius:8px; background:#fff;
+          vertical-align:1px; white-space:nowrap; }
+  .chip.k1 { color:var(--c1); border-color:var(--c1); }
+  .chip.k2 { color:var(--c2); border-color:var(--c2); }
+  .chip.k3 { color:var(--c3); border-color:var(--c3); }
+  .chip.k4 { color:var(--c4); border-color:var(--c4); }
+  .feeds { font-size:8.5px; font-weight:400; font-style:italic; color:#555;
+           display:block; margin-top:2px; }
+
+  code { font:9.5px Menlo, Consolas, monospace; background:#f2f2f2;
+         padding:0 3px; }
+  .op code { background:#f2f2f2; }
+  .mid code, .fin code, .fin2 code { background:transparent; color:inherit; }
+  .lic { color:#555; font-weight:400; font-size:9.5px; }
+
+  .bands { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px 10px;
+           margin-top:12px; align-items:stretch; }
+  .span2 { grid-column:span 2; } .span3 { grid-column:span 3; }
+  .span4 { grid-column:span 4; } .span6 { grid-column:1 / -1; }
+
+  /* ---- height derivation showcase ---- */
+  .hband { border:2px solid var(--ink); padding:8px 10px 9px; }
+  .hband h2 { font-size:12px; margin:0 0 4px; letter-spacing:.3px; }
+  .heq { font:12.5px Menlo, Consolas, monospace; background:#f7f7f7;
+         border:1px solid #ccc; padding:5px 9px; display:inline-block;
+         margin:2px 0 7px; }
+  .heq b { color:var(--c3); } .heq i { color:var(--c2); font-style:normal; }
+  .ladder { display:flex; gap:6px; align-items:stretch; flex-wrap:wrap; }
+  .rung { flex:1; min-width:140px; border:1px solid #999; padding:4px 7px;
+          position:relative; background:#fafafa; }
+  .rung b { display:block; font-size:10px; }
+  .rung small { color:#555; }
+  .rung .n { float:right; font-weight:700; }
+  .rung.win { background:var(--hl); border:2px solid var(--ink); }
+  .rungsep { align-self:center; color:#555; font-size:10px; white-space:nowrap; }
+  .hnote { font-size:9.5px; color:#555; font-style:italic; margin-top:5px; }
+
+  .note { border:1px dashed #111; padding:6px 10px; font-style:italic;
+          margin-bottom:12px; }
+  .legend { display:flex; gap:16px; margin:10px 0 12px; font-size:10.5px;
+            align-items:center; flex-wrap:wrap; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .sw { width:22px; height:12px; border:2px solid #111; display:inline-block; }
+  .sw.d { border:1px dashed #555; } .sw.y { background:var(--hl); }
+  .sw.m { background:var(--out); border-color:var(--out); }
+  .footer { margin-top:14px; font-size:9.5px; color:#555; line-height:1.5; }
+  @media print {
+    #printbtn { display:none; }
+    #page { padding:0; max-width:none; zoom:.88; }
+    body { font-size:8.5px; }
+    code { font-size:8px; }
+    .arrow { line-height:1.1; font-size:9px; }
+    .box, .op, .mid { padding:4px 6px; }
+    .glance { margin:8px 0 8px; }
+    .legend { margin:6px 0 8px; }
+    .note { margin-bottom:8px; padding:4px 8px; }
+    .bands { margin-top:8px; gap:6px 10px; }
+    .footer { margin-top:8px; }
+    @page { size:A3 landscape; margin:9mm; }
+  }
+</style>
+</head>
+<body>
+<div id="page">
+  <button id="printbtn" onclick="window.print()">print / save as PDF</button>
+  <h1>AUCKLAND // NIGHT GRID — data &amp; processing model</h1>
+  <div class="sub">Reproducible pipeline: 61,228 buildings with LiDAR-derived heights, 15 m LiDAR
+    terrain, the operative Unitary Plan and Auckland's transit networks → one self-contained
+    WebGL viewer. Study area 174.72–174.82°E / 36.90–36.82°S (~9 × 9 km). July 2026.</div>
+
+  <!-- THE PIPELINE IN ONE ROW -->
+  <div class="glance">
+    <div class="gstep"><b><span class="gnum">1</span>FETCH</b>
+      <small>open data from 7 publishers — OSM, council LiDAR, plan, transit, water</small></div>
+    <div class="gstep"><b><span class="gnum">2</span>CLIP &amp; ALIGN</b>
+      <small>everything to one 9 × 9 km box, one CRS (NZTM metres), one grid</small></div>
+    <div class="gstep"><b><span class="gnum">3</span>MEASURE</b>
+      <small>building heights from LiDAR: roof surface − bare ground</small></div>
+    <div class="gstep"><b><span class="gnum">4</span>JOIN</b>
+      <small>zone, hazard &amp; corridor evidence attached to every building</small></div>
+    <div class="gstep"><b><span class="gnum">5</span>PACK &amp; VERIFY</b>
+      <small>base64 typed arrays into one HTML template; 74-check validation gate</small></div>
+    <div class="gstep"><b><span class="gnum">6</span>ONE FILE</b>
+      <small>~10 MB WebGL viewer — no servers, tiles, or API keys</small></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="sw"></span> source dataset</span>
+    <span><span class="sw d"></span> operation (tool named)</span>
+    <span><span class="sw y"></span> derived product</span>
+    <span><span class="sw m"></span> output</span>
+    <span><span class="chip k1">① footprints</span> input arriving from another column (color = its column)</span>
+  </div>
+
+  <div class="note"><b>Reprojection convention (all vector layers):</b> GeoPandas
+    <code>gdf.to_crs(2193)</code> — EPSG:4326 (WGS84 lon/lat) → EPSG:2193 (NZTM2000, metres).
+    Rasters are built directly on NZTM grids with <code>rasterio</code>. All packed coordinates
+    are integer <b>decimetres</b> relative to one shared origin (the building-extent minimum),
+    i.e. <code>q = round((x − x₀) × 10)</code>.</div>
+
+  <div class="cols">
+
+    <!-- C1 BUILDINGS -->
+    <div class="col col1">
+      <div class="colhead"><div class="q">① What buildings exist?</div>
+        <div class="a">footprints + the few heights people have tagged</div></div>
+      <div class="box"><b>OpenStreetMap</b><br>building footprints ×61,228 + <code>height</code> /
+        <code>building:levels</code> / <code>name</code> tags<br><span class="lic">ODbL · via OSMnx</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Reproject: <code>to_crs(2193)</code></div>
+      <div class="arrow">▼</div>
+      <div class="op">Normalize: explode MultiPolygons; <code>shapely.orient()</code>
+        exterior rings CCW, holes CW</div>
+      <div class="arrow">▼</div>
+      <div class="op">Quantize to decimetres; drop consecutive duplicate vertices;
+        midpoint-subdivide any edge whose Δ exceeds int16</div>
+      <div class="arrow">▼</div>
+      <div class="mid">Packed rings ×61,384<br>(first vertex int32 + Δ int16)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Ground under each building: <code>geometry.centroid</code> →
+        bilinear-sample the 15 m terrain grid <span class="chip k2">② terrain</span></div>
+      <div class="arrow">▼</div>
+      <div class="mid">bBase — ground elevation per building (m)
+        <span class="feeds">feeds the HEIGHT derivation below ⤵</span></div>
+    </div>
+
+    <!-- C2 DEM -->
+    <div class="col col2">
+      <div class="colhead"><div class="q">② How high is the ground?</div>
+        <div class="a">bare-earth terrain — the base everything sits on</div></div>
+      <div class="box"><b>Auckland Council DEM 2024</b><br>LiDAR bare earth, 1 m native
+        <br><span class="lic">CC-BY 4.0 · tiled ImageServer (exportImage disabled)</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Fetch tiles: REST <code>/tile/6/{row}/{col}</code> ×30 (8 m) →
+        <code>lerc.decode()</code> → NumPy mosaic</div>
+      <div class="arrow">▼</div>
+      <div class="op">Write GeoTIFF: <code>rasterio</code>, EPSG:2193,
+        <code>from_origin(west, north, 8, 8)</code></div>
+      <div class="arrow">▼</div>
+      <div class="op">Regrid: <code>rasterio.warp.reproject</code>,
+        <code>Resampling.average</code> → regular north-up 15 m NZTM grid; clamp &lt;0 → 0 (sea)</div>
+      <div class="arrow">▼</div>
+      <div class="mid">Terrain grid 658×661 @ 15 m<br>(tElev, int16 decimetres)
+        <span class="feeds">every layer drapes on this; ground for bBase ⤴ and HEIGHT ⤵</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Cell mask: elev = 0 → <b>sea</b>; council <b>Park Extents</b>
+        <code>rasterize(all_touched)</code> → <b>park</b>; else <b>land</b></div>
+      <div class="arrow">▼</div>
+      <div class="mid">tMask (sea 120,687 · park 38,231 · land 276,020 cells)</div>
+    </div>
+
+    <!-- C3 DSM -->
+    <div class="col col3">
+      <div class="colhead"><div class="q">③ How high are the roofs?</div>
+        <div class="a">top-of-surface LiDAR: what the laser hits first from above</div></div>
+      <div class="box"><b>Auckland Council DSM 2024</b><br>LiDAR top-of-surface
+        (roofs, canopy), 1 m native<br><span class="lic">CC-BY 4.0 · tiled ImageServer</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Fetch tiles: <code>/tile/8/{r}/{c}</code> ×380 (2 m) →
+        <code>lerc.decode()</code> → mosaic GeoTIFF (EPSG:2193)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Stamp footprints onto the 2 m grid:
+        <code>rasterize((geom, id+1))</code>, <code>all_touched=False</code> —
+        <b>interior pixels only</b>, so wall-straddling edge pixels (half roof, half
+        street) are excluded <span class="chip k1">① footprints</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">One roof level per building:
+        <code>pandas.groupby(id).median()</code> of DSM samples — median, so chimneys,
+        antennas &amp; stray canopy don't drag the value</div>
+      <div class="arrow">▼</div>
+      <div class="mid">Roof level per building<br>(median of in-footprint DSM samples)
+        <span class="feeds">feeds the HEIGHT derivation below ⤵</span></div>
+    </div>
+
+    <!-- C4 PLANNING -->
+    <div class="col col4">
+      <div class="colhead"><div class="q">④ What does the plan allow?</div>
+        <div class="a">zoning per building; tsunami hazard per terrain cell</div></div>
+      <div class="box"><b>Auckland Council</b><br>Unitary Plan operative base zones ×139,417 ·
+        AEM tsunami evacuation zones<br><span class="lic">CC-BY 4.0 · portal downloads</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Filter: <code>read_file(bbox=…)</code> → 11,785 zone polygons;
+        <code>to_crs(2193)</code></div>
+      <div class="arrow">▼</div>
+      <div class="op">Zone names: FeatureServer <code>?f=pjson</code> →
+        <code>fields[].domain.codedValues</code> (56 official code→name pairs)</div>
+      <div class="arrow">▼</div>
+      <div class="op"><b>Zone per building — centroid-within join</b>
+        <span class="chip k1">① centroids</span><br>
+        1. <code>sjoin(centroids, zones, predicate="within")</code><br>
+        2. keep the first matching zone per building<br>
+        3. store raw ZONE code + a 7-class visual rollup; no match → 0</div>
+      <div class="arrow">▼</div>
+      <div class="mid">bZoneCode / bZone ×61,228<br>(res 51,675 · biz 7,659 · …)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Tsunami: <code>to_crs(2193)</code> →
+        <code>rasterize(all_touched)</code> per severity onto the 15 m grid
+        <span class="chip k2">② grid</span>; cell = max(red 3, orange 2, yellow 1)</div>
+      <div class="arrow">▼</div>
+      <div class="mid">tTsu grid<br>(red 67,683 · yellow 9,764 cells)</div>
+    </div>
+
+    <!-- C5 OSM NETWORKS -->
+    <div class="col col5">
+      <div class="colhead"><div class="q">⑤ How does the city move &amp; flow?</div>
+        <div class="a">roads, power, streams, ferries, CRL — volunteer-mapped</div></div>
+      <div class="box"><b>OpenStreetMap</b><br>roads · power (partial coverage) ·
+        streams · trees · ferry · CRL alignment<br><span class="lic">ODbL · OSMnx + Overpass</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Fetch: <code>graph_from_bbox(network_type="drive")</code> keeps the
+        <code>highway</code> tag; <code>features_from_bbox</code> for power / waterway /
+        ferry; CRL = all <code>railway</code> ways with
+        name ~ “City Rail Link” (tunnels + surface portal)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Classify roads: motorway / trunk / primary (+links) = tier 2;
+        secondary / tertiary = tier 1; else tier 0. Clip ferry ways to the study box
+        (<code>gpd.clip</code>)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Reproject → quantize → Δ-encode (as col ①); sample the terrain
+        at <b>every packed vertex</b> → int16 decimetre elevation
+        <span class="chip k2">② terrain</span></div>
+      <div class="arrow">▼</div>
+      <div class="mid">Packed polylines + per-vertex ground<br>
+        (8,477 roads · 449 power · 259 streams · 42 ferry · 17 CRL)</div>
+      <div class="arrow">▼</div>
+      <div class="op"><b>Corridor evidence: is upzoning tracking the arterials?</b>
+        <span class="chip k1">① centroids</span> <span class="chip k4">④ zones</span><br>
+        1. <code>sjoin_nearest(centroids, tier≥1 roads, distance_col="d")</code><br>
+        2. flag intensification codes {8, 60, 71}<br>
+        3. share upzoned at d ≤ 150 m vs d ≥ 300 m<br>
+        4. verify with an independent <code>buffer(150).contains</code> method</div>
+      <div class="arrow">▼</div>
+      <div class="mid">35% of 34,011 residential buildings upzoned near arterials
+        vs 6% of 6,437 beyond 300 m</div>
+    </div>
+
+    <!-- C6 AT + WATERCARE -->
+    <div class="col col6">
+      <div class="colhead"><div class="q">⑥ What runs officially?</div>
+        <div class="a">authoritative transit &amp; wastewater networks</div></div>
+      <div class="box"><b>Auckland Transport &amp; Watercare</b><br>BusService ×532 ·
+        school-bus routes ×489 · Train_Route ×97 · Train_Station ×90 ·
+        bus/school stops · Cycling Network · wastewater pipes ×531,818<br>
+        <span class="lic">CC-BY 4.0 · portal downloads</span></div>
+      <div class="arrow">▼</div>
+      <div class="op">Read + clip: <code>read_file(bbox=…)</code> →
+        <code>gpd.clip(box)</code> — regional routes hard-clipped to the study area —
+        then <code>to_crs(2193)</code></div>
+      <div class="arrow">▼</div>
+      <div class="op">Train: sort by OBJECTID → <code>drop_duplicates(ROUTENUMBER)</code>
+        → 5 corridor lines (EAST / STH / ONE / WEST / Te Huia)</div>
+      <div class="arrow">▼</div>
+      <div class="op">Stations: strip “… Train Station <i>N</i>” platform suffixes →
+        one point per station (90 → 11), merge with the 4 CRL stations (150 m dedupe).
+        Routes, stops &amp; Cycling Network keep their AT attribute tables for hover</div>
+      <div class="arrow">▼</div>
+      <div class="op">Bus: keep all 241 patterns — overlap count = service density
+        (rendered additively). Wastewater: drop <code>FAC_DESC</code> laterals →
+        26,285 mains</div>
+      <div class="arrow">▼</div>
+      <div class="op">Same pack pipeline: quantize → Δ-encode → per-vertex terrain
+        elevation <span class="chip k2">② terrain</span></div>
+      <div class="arrow">▼</div>
+      <div class="mid">Packed AT + Watercare layers</div>
+    </div>
+  </div>
+
+  <!-- CONVERGENCE: HEIGHT -->
+  <div class="bands">
+    <div class="hband span6">
+      <h2>HEIGHT — where columns ①②③ converge: measuring 56,005 unmeasured buildings</h2>
+      <div class="heq">height&nbsp;=&nbsp;<b>median DSM inside footprint</b> (roof, ③)
+        &nbsp;−&nbsp;<i>DEM at centroid</i> (ground, ①+②)</div>
+      <div class="ladder">
+        <div class="rung"><b>1 · OSM <code>height</code> tag</b>
+          <span class="n">319 · 0.5%</span>
+          <small>kept verbatim if parseable &amp; &gt; 0 — incl. Sky Tower 328 m</small></div>
+        <div class="rungsep">else ▸</div>
+        <div class="rung"><b>2 · <code>building:levels</code> × 3.2 m</b>
+          <span class="n">1,475 · 2.4%</span>
+          <small>storey count × typical storey height</small></div>
+        <div class="rungsep">else ▸</div>
+        <div class="rung win"><b>3 · LiDAR roof − ground</b>
+          <span class="n">56,005 · 91.5%</span>
+          <small>the equation above; accepted if 2 m ≤ h ≤ 350 m</small></div>
+        <div class="rungsep">else ▸</div>
+        <div class="rung"><b>4 · default 4 m</b>
+          <span class="n">3,429 · 5.6%</span>
+          <small>footprint too small for one interior 2 m pixel — single-storey assumption</small></div>
+      </div>
+      <div class="hnote">First rule that applies wins. A per-building provenance flag
+        (0 default / 1 height / 2 levels / 3 LiDAR) is stored and surfaced verbatim in hover
+        tooltips — every height in the scene says where it came from.
+        Result: bHeights + bHSrc ×61,228 — 91.5% LiDAR-measured (median 4.7 m · p95 9.0 m).</div>
+    </div>
+
+    <div class="arrow span6">▼&nbsp;&nbsp;&nbsp;▼&nbsp;&nbsp;&nbsp;▼&nbsp;&nbsp;&nbsp;▼&nbsp;&nbsp;&nbsp;▼&nbsp;&nbsp;&nbsp;▼</div>
+
+    <div class="op span6"><b>Pack</b> (<code>build/pack_auckland_dem.py</code>): every array →
+      <code>base64(np.tobytes())</code> → JSON payload injected into the viewer template at
+      <code>/*PAYLOAD*/</code>; three.js r147 + earcut inlined at <code>&lt;!--LIBS--&gt;</code>.
+      At runtime the browser decodes typed arrays directly (zero parsing), extrudes walls
+      sea-level → base + height, triangulates roofs with <code>earcut</code>, and drapes
+      every network on the terrain.</div>
+    <div class="arrow span6">▼</div>
+
+    <div class="box fin span4">auckland-scifi-terrain.html — one self-contained ~10 MB
+      WebGL viewer: hillshaded + contoured terrain, 12 toggleable layers, hover provenance
+      tooltips, upzoning highlight, real Matariki sky &amp; solar day cycle</div>
+    <div class="op span2"><b>Validation gate</b> (<code>build/validate.py</code>) — 74 checks:
+      structure of all ten packed families; ground truths (Maungawhau 196 m · harbour 0 m ·
+      Sky Tower 328 m); CRL length vs true 2×3.45 km + station offsets; AT mode/route
+      semantics; extent clipping; corridor stat recomputed independently; modelled sunrise
+      07:30 vs almanac 07:32.</div>
+
+    <div class="arrow span4">▼</div><div class="arrow span2">▼</div>
+
+    <div class="box fin2 span2">Interactive exploration — layers · upzoning highlight ·
+      plan / profile views · dim-base focus</div>
+    <div class="box fin2 span2">19-chapter cinematic tour — captions sourced from official
+      publications (AT · CRL Ltd · Eke Panuku · Watercare · AEM)</div>
+    <div class="box fin2 span2">In-page video export (up to 4K, scored) → ffmpeg →
+      MP4 for LinkedIn / YouTube</div>
+  </div>
+
+  <div class="footer">
+    Data © OpenStreetMap contributors (ODbL) · Auckland Council Open Data, Auckland Transport,
+    Auckland Emergency Management &amp; Watercare (CC-BY 4.0). Tools: Python (GeoPandas · pyogrio ·
+    rasterio · pyproj · OSMnx · NumPy · pandas · lerc) → three.js r147 + earcut.
+    Full provenance tables &amp; caveats: SOURCES.md. Diagram style after the classic
+    cartographic-model flowchart. July 2026.
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SOURCES.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="data-provenance--auckland--night-grid">Data Provenance — Auckland // Night Grid</h1>
+<p>Study area: 174.72–174.82°E, 36.90–36.82°S (central Tāmaki Makaurau).
+All data fetched 6–7 July 2026. Built output: <code>auckland-scifi-terrain.html</code>
+(single self-contained file; all data embedded as base64 typed arrays).</p>
+<p><strong>Pipeline</strong>: fetch scripts → raw files in repo root (GeoJSON / GeoTIFF) →
+<code>build/pack_auckland_dem.py</code> (reproject → quantize → delta-encode → base64)
+→ injected into <code>build/template_dem.html</code> at the <code>/*PAYLOAD*/</code> marker.</p>
+<hr>
+<h2 id="table-a--acquisition">Table A — Acquisition</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Dataset</th>
+<th>Publisher</th>
+<th>Access method</th>
+<th>Format received</th>
+<th>Fetch script</th>
+<th>Raw file</th>
+<th>License</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Building footprints</td>
+<td>OpenStreetMap contributors</td>
+<td>OSMnx (Overpass under the hood), bbox query</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>(pre-existing export)</td>
+<td><code>auckland_buildings.geojson</code> (27.6 MB, 61,228 feats)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Road network + classification</td>
+<td>OpenStreetMap</td>
+<td>OSMnx <code>graph_from_bbox(network_type=&quot;drive&quot;)</code> → edges GDF</td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_roads_hwy.py</code></td>
+<td><code>auckland_roads_hwy.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Terrain DEM 2024 (LiDAR bare-earth, 1 m)</td>
+<td>Auckland Council</td>
+<td>ArcGIS tiled ImageServer, REST <code>/tile/{lod}/{row}/{col}</code> (exportImage disabled: TilesOnly)</td>
+<td>LERC2D binary tiles, LOD 6 (8 m), 30 tiles</td>
+<td><code>build/fetch_dem_2024.py</code></td>
+<td><code>auckland_dem_2024.tif</code> (GeoTIFF, EPSG:2193)</td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>3b</td>
+<td>Surface DSM 2024 (LiDAR top-of-surface, 1 m)</td>
+<td>Auckland Council</td>
+<td>same tile scheme, <code>Auckland_DSM_2024/ImageServer</code></td>
+<td>LERC2D tiles, LOD 8 (2 m), 380 tiles</td>
+<td><code>build/fetch_dsm_2024.py</code></td>
+<td><code>auckland_dsm_2024.tif</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Unitary Plan base zones</td>
+<td>Auckland Council</td>
+<td>(a) FeatureServer paginated GeoJSON envelope query; (b) superseded by user's full-region portal download</td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_zoning.py</code> (a)</td>
+<td>(b) <code>Unitary_Plan_Base_Zone_-2359022460831976222.geojson</code> (312 MB, 139,417 feats)</td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ZONE code → official name domain</td>
+<td>Auckland Council</td>
+<td>FeatureServer layer metadata <code>?f=pjson</code>, <code>fields[].domain.codedValues</code></td>
+<td>JSON</td>
+<td>one-off query; embedded as <code>ZONE_NAMES</code> dict in pack script</td>
+<td>—</td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Tsunami evacuation zones</td>
+<td>Auckland Emergency Management via council portal</td>
+<td>Manual portal download</td>
+<td>GeoJSON, EPSG:4326 (2 multipolygons: Red, Yellow)</td>
+<td>—</td>
+<td><code>Tsunami_Evacuation_Zone_7560488303546174784.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Power lines &amp; points</td>
+<td>OpenStreetMap</td>
+<td>OSMnx features (power=line/substation/transformer)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_power_water.py</code></td>
+<td><code>auckland_power_lines/points.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Streams / drains / pipelines</td>
+<td>OpenStreetMap</td>
+<td>OSMnx features (waterway tags)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_power_water.py</code></td>
+<td><code>auckland_water_osm.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Parks — <strong>Park Extents</strong> (name, local board, address per park)</td>
+<td><strong>Auckland Council</strong></td>
+<td>Manual portal download (3,944 regional records; 266 in study area)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/Park_Extents_-2540698116271247425.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Street &amp; park trees</td>
+<td>OpenStreetMap</td>
+<td>OSMnx features (natural=tree)</td>
+<td>GeoJSON points, EPSG:4326</td>
+<td><code>build/fetch_parks.py</code></td>
+<td><code>auckland_trees.geojson</code> (7,175 pts)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Rail lines</td>
+<td>OpenStreetMap</td>
+<td>OSMnx <code>features_from_bbox({railway: rail/light_rail/subway})</code></td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_transit.py</code></td>
+<td><code>auckland_rail.geojson</code> (249 lines)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Ferry routes</td>
+<td>OpenStreetMap</td>
+<td>OSMnx <code>features_from_bbox({route: ferry})</code></td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_transit.py</code></td>
+<td><code>auckland_ferry_routes.geojson</code> (42 lines)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Superseded: OSM cycleways (replaced by #21)</td>
+<td>OpenStreetMap</td>
+<td>OSMnx <code>features_from_bbox({highway: cycleway})</code></td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_transit.py</code></td>
+<td><code>auckland_cycleways.geojson</code> (950 lines)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>14</td>
+<td>City Rail Link alignment</td>
+<td>OpenStreetMap</td>
+<td>OSMnx rail/subway query, filtered <code>tunnel=yes</code> + name contains &quot;City Rail Link&quot;</td>
+<td>GeoJSON, EPSG:4326</td>
+<td><code>build/fetch_recent_transit.py</code></td>
+<td><code>auckland_crl.geojson</code> (10 ways)</td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Bus route network</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal download (532 service patterns, ROUTENUMBER/ROUTENAME/MODE)</td>
+<td>GeoJSON, EPSG:4326 (+ companion CSV attribute table)</td>
+<td>—</td>
+<td><code>datasets/BusService_busroutes.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Train routes</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal download (97 service patterns)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/Train_Route.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Wastewater pipe network</td>
+<td><strong>Watercare</strong> via open data</td>
+<td>Manual portal download (531,818 pipes region-wide; FAC_DESC, MATERIAL, INSTALLED, invert levels)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/Wastewater_Pipe.geojson</code> (581 MB)</td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Cycling Network (facility type/status/local board)</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal download (ROADNAME, TYPEOFFACILITY, STATUS, LOCALBOARD; 292 facilities in study area)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/Cycling_Network.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Train stations</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal download (platform-level stops; 90 in study area → 11 stations)</td>
+<td>GeoJSON points, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/Train_Station.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>23</td>
+<td>School bus routes</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal download (489 records region-wide)</td>
+<td>GeoJSON, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/BusService_schoolbusroutes.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Bus stops / school bus stops</td>
+<td><strong>Auckland Transport</strong> via Auckland Open Data</td>
+<td>Manual portal downloads (STOPNAME + stop CODE; 726 / 25 in study area)</td>
+<td>GeoJSON points, EPSG:4326</td>
+<td>—</td>
+<td><code>datasets/BusService_-busstops.geojson</code>, <code>BusService_schoolbusstops.geojson</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Population grid 250 m (ERP, PopEst2022–2025) — <strong>staged, currently disabled</strong> (<code>POP_ENABLED</code> flag in the pack script)</td>
+<td><strong>Stats NZ</strong> Datafinder (layer 119709)</td>
+<td>Manual portal export (SHP; <code>build/fetch_population.py</code> documents the keyed WFS/API route)</td>
+<td>Shapefile, EPSG:2193 (6,926 Auckland cells)</td>
+<td><code>build/fetch_population.py</code> (alt.)</td>
+<td><code>datasets/statsnz-new-zealand-estimated-resident-population-grid-250-metre-SHP/</code></td>
+<td>CC-BY 4.0</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Superseded: OSM bus relations</td>
+<td>OpenStreetMap</td>
+<td>Raw Overpass POST <code>rel[&quot;route&quot;=&quot;bus&quot;]</code> (replaced by #15)</td>
+<td>Overpass JSON</td>
+<td><code>build/fetch_recent_transit.py</code></td>
+<td><code>datasets/auckland_bus.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>19a</td>
+<td>Superseded: OSM parks (replaced by #9)</td>
+<td>OpenStreetMap</td>
+<td>OSMnx features (leisure/landuse)</td>
+<td>GeoJSON</td>
+<td><code>build/fetch_parks.py</code></td>
+<td><code>datasets/auckland_parks.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Superseded: OSM rail lines</td>
+<td>OpenStreetMap</td>
+<td>OSMnx (replaced by #16 for the rail layer)</td>
+<td>GeoJSON</td>
+<td><code>build/fetch_transit.py</code></td>
+<td><code>datasets/auckland_rail.geojson</code></td>
+<td>ODbL</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Superseded: Copernicus GLO-30 DSM</td>
+<td>ESA/Airbus</td>
+<td>(earlier builds only, replaced by #3)</td>
+<td>GeoTIFF</td>
+<td><code>build/fetch_dem.py</code></td>
+<td><code>datasets/auckland_dem.tif</code></td>
+<td>Copernicus terms</td>
+</tr>
+</tbody>
+</table>
+<p>All raw data now lives under <code>datasets/</code>; fetch scripts and the pack script
+point there.</p>
+<h3 id="portals--endpoints-where-to-get-each-dataset">Portals &amp; endpoints (where to get each dataset)</h3>
+<ul>
+<li><strong>OpenStreetMap</strong> (#1, 2, 7, 8, 10–14, 18, 19, 19a) — fetched with
+<a href="https://osmnx.readthedocs.io">OSMnx</a> over the
+<a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>
+(<a href="https://overpass-api.de/api/interpreter">overpass-api.de</a>, fallback
+<a href="https://overpass.kumi.systems/api/interpreter">overpass.kumi.systems</a>);
+© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</li>
+<li><strong>Auckland Council Open Data</strong> (#3, 3b, 4, 5, 6, 9) —
+<a href="https://data-aucklandcouncil.opendata.arcgis.com">data-aucklandcouncil.opendata.arcgis.com</a>
+(also browsable via <a href="https://geomapspublic.aucklandcouncil.govt.nz">GeoMaps</a>).
+Direct dataset pages:
+<a href="https://data-aucklandcouncil.opendata.arcgis.com/content/aucklandcouncil::auckland-region-digital-elevation-model-dem-1m-2024">DEM 1 m 2024</a> (#3) ·
+<a href="https://data-aucklandcouncil.opendata.arcgis.com/content/aucklandcouncil::auckland-region-digital-surface-model-dsm-2024">DSM 2024</a> (#3b) ·
+<a href="https://data-aucklandcouncil.opendata.arcgis.com/datasets/aucklandcouncil::unitary-plan-base-zone">Unitary Plan Base Zone</a> (#4, 5) ·
+<a href="https://data-aucklandcouncil.opendata.arcgis.com/datasets/aucklandcouncil::tsunami-evacuation-zone">Tsunami Evacuation Zone</a> (#6) ·
+<a href="https://data-aucklandcouncil.opendata.arcgis.com/datasets/aucklandcouncil::park-extents">Park Extents</a> (#9).
+The DEM/DSM were fetched from the council's ArcGIS tiled ImageServers under
+<code>tiledimageservices1.arcgis.com/n4yPwebTjJCmXB6W/…</code>; zoning from the
+<code>Unitary_Plan_Base_Zone</code> FeatureServer under
+<code>services1.arcgis.com/n4yPwebTjJCmXB6W/…</code> — exact endpoints are in
+<code>build/fetch_dem_2024.py</code>, <code>build/fetch_dsm_2024.py</code>, <code>build/fetch_zoning.py</code>.</li>
+<li><strong>Auckland Transport GIS Open Data</strong> (#15, 16, 21, 22, 23, 24) —
+<a href="https://data-atgis.opendata.arcgis.com">data-atgis.opendata.arcgis.com</a>.
+Direct dataset pages:
+<a href="https://data-atgis.opendata.arcgis.com/maps/ATgis::busservice">BusService (map service the <code>BusService_*</code> exports came from)</a> ·
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::bus-route">Bus Route</a> /
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::bus-stop">Bus Stop</a> (#15, 24) ·
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::school-bus-route">School Bus Route</a> /
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::school-bus-stop">School Bus Stop</a> (#23, 24) ·
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::train-route">Train Route</a> (#16) ·
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::train-station">Train Station</a> (#22) ·
+<a href="https://data-atgis.opendata.arcgis.com/datasets/ATgis::cycle-facility-network">Cycle Facility Network</a>
+(#21; our July 2026 download was titled &quot;Cycling Network&quot; — this is the
+matching layer the hub lists today).</li>
+<li><strong>Watercare Open Data</strong> (#17) —
+<a href="https://data-watercare.opendata.arcgis.com">data-watercare.opendata.arcgis.com</a> ·
+<a href="https://data-watercare.opendata.arcgis.com/datasets/Watercare::wastewater-pipe">Wastewater Pipe</a>.</li>
+<li><strong>Stats NZ Datafinder</strong> (#25) —
+<a href="https://datafinder.stats.govt.nz/layer/119709">layer 119709: NZ Estimated Resident Population Grid 250 m</a>
+(free account needed for export / API key).</li>
+<li><strong>Copernicus GLO-30 DSM</strong> (#20, superseded) — public AWS mirror
+<a href="https://copernicus-dem-30m.s3.amazonaws.com/">copernicus-dem-30m.s3.amazonaws.com</a>,
+via the <a href="https://dataspace.copernicus.eu/">Copernicus Data Space</a>.</li>
+</ul>
+<p>Non-file inputs hardcoded from reference values: CRL station coordinates
+(4 lon/lat pairs), Devonport↔downtown ferry endpoints, M45 star catalogue
+positions (J2000), galactic plane parameters, solar declination for early July.</p>
+<h2 id="table-b--extraction--transformation">Table B — Extraction &amp; transformation</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Dataset</th>
+<th>What was extracted</th>
+<th>Transformations applied (in <code>pack_auckland_dem.py</code> unless noted)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Buildings</td>
+<td>polygons; <code>height</code>, <code>building:levels</code>, <code>name</code> tags</td>
+<td>reproject 4326→2193 (NZTM); polygon orientation normalized (CCW exterior); rings quantized to <strong>decimeters</strong> relative to bbox origin; long jumps midpoint-subdivided until deltas fit int16; <strong>height hierarchy</strong>: OSM <code>height</code> tag (319) → <code>levels</code>×3.2 m (1,475) → <strong>LiDAR DSM−ground</strong> (56,005: median 2 m DSM sample inside the footprint, interior pixels only, minus centroid DEM base; accepted if 2–350 m) → 4 m default (3,429, footprints too small for an interior pixel); provenance flag per building (0 default / 1 height / 2 levels / 3 LiDAR); zone code via centroid-within join to #4; names as sparse <code>[index, name]</code> list</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Roads</td>
+<td>polylines; <code>highway</code> tag</td>
+<td>reproject → quantize → subdivide as above; tier classification: motorway/trunk/primary(+links)=2, secondary/tertiary=1, else 0; per-vertex elevation sampled from DEM (decimeter int16)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DEM</td>
+<td>30 LERC tiles, F32 elevations</td>
+<td>LERC-decoded (<code>lerc</code> py pkg), mosaicked, written as 8 m GeoTIFF (fetch script); pack: <code>rasterio.reproject</code> with <strong>average</strong> resampling onto a regular north-up 15 m NZTM grid (658×661), clamped ≥0 (sea), rounded to decimeter int16</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Zoning</td>
+<td><code>ZONE</code> int code + geometry</td>
+<td>bbox-filtered read (pyogrio) of the full-region file; reproject; <strong>centroid-within spatial join</strong> buildings→zones; two per-building outputs: raw ZONE code (uint8) + 7-class visual rollup; class map maintained by hand from the code domain</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Zone domain</td>
+<td>56 code→name pairs</td>
+<td>filtered to the ~30 codes present in bbox; embedded in payload meta</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Tsunami</td>
+<td><code>ZONETYPE</code> (Red/Yellow) + multipolygons</td>
+<td>reproject; rasterized per severity onto the same 15 m grid (<code>all_touched</code>), cell value = max severity (0 none / 1 yellow / 2 orange / 3 red); result: 67,683 red + 9,764 yellow cells</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Power</td>
+<td>line geometry; point <code>power</code> tag</td>
+<td>packed polylines + per-vertex DEM elevation; points quantized with elevation; substation flag (uint8)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Parks (council)</td>
+<td>polygons + DESCRIPTION/SITE/LOCALBOARD/STREET*/CITY</td>
+<td>bbox read + clip; rasterized to grid mask value 2 (terrain tint) AND packed as quantized polygon rings with an attribute table (<code>meta.parkInfo</code>, SITEDESCRIPTION dropped as redundant) for hover tooltips via an invisible draped pick surface</td>
+</tr>
+<tr>
+<td>8, 10, 12</td>
+<td>Water / trees / ferry</td>
+<td>geometry only</td>
+<td>packed polylines + per-vertex DEM elevation; trees: quantized points + sampled elevation</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Cycling Network (AT)</td>
+<td>lines + ROADNAME / TYPEOFFACILITY / STATUS / LOCALBOARD</td>
+<td>bbox read + clip; packed polylines with a per-line attribute index into <code>meta.cycleInfo</code> (hover tooltip)</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Train stations (AT)</td>
+<td>platform stop points + STOPNAME</td>
+<td>platform names (&quot;X Train Station 2&quot;) collapsed by regex to one point per station (mean of platforms, 90 → 11); merged with the 4 CRL stations (150 m dedupe, CRL macron names win) → <code>meta.stations</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td>School bus routes (AT)</td>
+<td>route-pattern lines + ROUTENUMBER/ROUTENAME</td>
+<td>bbox read + clip; packed with attribute table <code>meta.schoolRoutes</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Bus / school stops (AT)</td>
+<td>STOPNAME + CODE points</td>
+<td>quantized points + DEM elevation; names packed as &quot;STOPNAME · stop CODE&quot; in <code>meta.busStops</code> / <code>meta.schoolStops</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Population (Stats NZ)</td>
+<td>PopEst2025 + PopEst2022 per cell; original CENTROID_X/Y</td>
+<td>cells intersecting the study box indexed onto a 250 m NZTM lattice <strong>by original cell centroid</strong> (coastal cells are shoreline-clipped, so bounds are unreliable); fractional ERP values rounded to whole people; two uint16 grids (2025 + 2022) + lattice placement in <code>meta.pop</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>CRL</td>
+<td>tunnel ways (name-filtered)</td>
+<td>packed polylines + elevation; 4 station lon/lat → NZTM → quantized, with DEM-sampled ground elevation, into <code>meta.crlStations</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Bus (AT BusService)</td>
+<td>route-pattern lines + ROUTENUMBER</td>
+<td>bbox-filtered read + hard shapely clip (regional routes run far outside the extent); <strong>multiplicity across 532 patterns deliberately preserved</strong> so overlaps encode service density; reproject; packed</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Train (AT Train_Route)</td>
+<td>route-pattern lines + ROUTENUMBER</td>
+<td>bbox read + clip; <strong>deduplicated to one line per route number</strong> so overlapping patterns don't overdraw the corridor; per-vertex DEM elevation</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Wastewater (Watercare)</td>
+<td>pipe lines + FAC_DESC</td>
+<td>bbox read + clip of the 531,818-pipe regional file; laterals dropped via FAC_DESC filter to keep the mains; per-vertex DEM elevation</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Corridor stats</td>
+<td>derived</td>
+<td><code>sjoin_nearest</code> from 61,228 building centroids to tier≥1 roads → distance; crossed with intensification-zone flag (codes 8/60/71); shares at ≤150 m vs ≥300 m embedded in <code>meta.corridorStats</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="table-c--payload-encoding--model-integration">Table C — Payload encoding &amp; model integration</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Dataset</th>
+<th>Payload keys (all base64 typed arrays)</th>
+<th>How it appears in the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Buildings</td>
+<td><code>bLens/bRoles</code>(u16/u8) <code>bStarts</code>(i32) <code>bDeltas</code>(i16) <code>bRings</code>(u8) <code>bHeights/bBase</code>(f32) <code>bZone/bZoneCode/bHSrc</code>(u8), <code>meta.names</code></td>
+<td>one merged mesh: walls extruded sea-level→base+height, roofs earcut-triangulated; vertex colors ×2 (height ramp / per-code zoning palette); per-vertex building ID (GPU picking → hover tooltip), intensification flag (violet highlight mode); fresnel/scanline/pulse shader</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Roads</td>
+<td><code>rLens/rStarts/rDeltas/rElev/rTier</code></td>
+<td>tier 0 → 1 px line segments; tiers 1–2 → 10/22 m glow ribbons draped on terrain, city-pulse shader; polylines re-used as arc-length-parameterized routes for the animated car fleet (headlight/taillight points, binary-search position updates); tier≥1 lines are the corridor-evidence reference</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DEM</td>
+<td><code>tElev</code>(i16 dm) <code>tMask</code>(u8) + grid placement in meta</td>
+<td>indexed 658×661 terrain mesh; elevation ramp colors, computed normals → NW hillshade, <code>fwidth</code>-antialiased 20/100 m contour lines, sea (elev 0) animated water shader, park cells emerald; every other layer's elevation source</td>
+</tr>
+<tr>
+<td>4/5</td>
+<td>Zoning</td>
+<td><code>bZone/bZoneCode</code>, <code>meta.zoneNames</code></td>
+<td>detailed per-code palette (Mixed Use magenta vs Single House indigo etc.); data-driven legend with counts; official zone name in hover tooltip; intensification flag</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Tsunami</td>
+<td><code>tTsu</code>(u8)</td>
+<td>terrain-shader overlay: severity-colored breathing wash (red/orange/yellow), checkbox layer</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Power</td>
+<td><code>pwLens/…/pwElev</code>, <code>pwPtXY/pwPtE/pwPtT</code></td>
+<td>amber overhead lines (+9 m) with traveling hum; substation/transformer glow points</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Water</td>
+<td><code>waLens/…/waElev</code></td>
+<td>cyan flow-shimmer lines</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Parks</td>
+<td>folded into <code>tMask</code> (=2)</td>
+<td>emerald lift in terrain shader, breathing with pulse</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Trees</td>
+<td><code>vTreeXY/vTreeE</code></td>
+<td>soft green glow points</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Rail</td>
+<td><code>rlLens/…/rlElev</code></td>
+<td>violet shimmer lines + 3-dot train chains animated along arc-length routes</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Ferry routes</td>
+<td><code>feLens/…/feElev</code></td>
+<td>cyan marching-dash sea lanes (+ the 2 animated Devonport ferries from <code>meta.ferry</code>)</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Cycling Network</td>
+<td><code>cyLens/…/cyElev</code>, <code>cyAttr</code>, <code>meta.cycleInfo</code></td>
+<td>thin green lines (off by default); hover shows facility type, status, road &amp; local board</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Train stations</td>
+<td><code>meta.stations</code></td>
+<td>glow points + name-label sprites + hover discs, part of the rail layer</td>
+</tr>
+<tr>
+<td>23</td>
+<td>School bus</td>
+<td><code>sbLens/…/sbElev</code>, <code>sbAttr</code>, <code>meta.schoolRoutes</code></td>
+<td>school-bus-yellow marching dashes, sharing the bus-routes toggle</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Stops</td>
+<td><code>bsXY/bsE</code>, <code>sbsXY/sbsE</code></td>
+<td>coral / yellow dots synced with the bus layer; hover shows stop name &amp; code</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Population</td>
+<td><code>tPop</code>, <code>tPop22</code> (u16 grids), <code>meta.pop</code></td>
+<td>250 m data texture sampled in the terrain shader — blue→hot-pink heat wash on land (off by default) with in-frame totals in the legend; building tooltips add &quot;~N residents in this 250 m cell&quot;</td>
+</tr>
+<tr>
+<td>14</td>
+<td>CRL</td>
+<td><code>crLens/…/crElev</code>, <code>meta.crlStations</code></td>
+<td>x-ray alignment (+6 m) with traveling bright pulses; 240 m beacon shafts at the four stations</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Bus</td>
+<td><code>buLens/…/buElev</code></td>
+<td>additive coral lines at α=0.055 — overlapping AT service patterns sum, so frequent corridors glow (service-density heat map by construction)</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Train</td>
+<td><code>rlLens/…/rlElev</code></td>
+<td>violet shimmer lines (official AT corridors) + 3-dot train chains animated along arc-length routes</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Wastewater</td>
+<td><code>wwLens/…/wwElev</code></td>
+<td>dim copper x-ray lines with a slow down-network flow shimmer; &quot;Wastewater mains&quot; checkbox (off by default)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Corridor stats</td>
+<td><code>meta.corridorStats</code></td>
+<td>quoted live in the tour's upzoning caption (35% vs 6%)</td>
+</tr>
+</tbody>
+</table>
+<p>Encoding conventions: all coordinates are decimeter integers relative to the
+building-bbox origin; polylines/rings stored as first-vertex (i32) + per-vertex
+deltas (i16); elevations decimeter i16; everything base64-encoded and decoded
+in the browser into typed arrays with zero parsing.</p>
+<hr>
+<h2 id="method-caveats">Method caveats</h2>
+<ul>
+<li><strong>&quot;Intensification zones&quot; is inferred from the current plan, not a
+before/after diff</strong>: it flags today's zone <em>types</em> created to enable density
+(THAB 8, Mixed Housing Urban 60, Two-Storey Medium Density 71). No legacy
+district-plan layer was compared parcel-by-parcel; the 35%/6% corridor
+figures are a spatial correlation in the operative plan.</li>
+<li>Heights: 319 OSM <code>height</code> tags and 1,475 <code>building:levels</code> are kept as-is;
+<strong>56,005 heights are LiDAR-derived</strong> (median 2024 DSM sample inside each
+footprint minus DEM ground at the centroid, accepted within 2–350 m); the
+remaining 3,429 footprints are too small for an interior 2 m DSM pixel and
+keep the 4 m default. DSM limits: overhanging canopy can inflate small
+structures; medians sit below parapets. Provenance is flagged per building
+in the hover tooltip.</li>
+<li>Bus-route glow sums overlapping AT service patterns (532 in the study
+area) — a service-density proxy, not timetable frequency.</li>
+<li><strong>Power is indicative, not authoritative</strong>: the layer draws what OSM
+volunteers have mapped (449 ways, mostly overhead 11 kV, + 133
+substations/transformers). Central Auckland's distribution network
+(Vector) is largely underground and its geometry is not open data; the
+only national-grid asset in the window is Transpower's 220 kV Hobson St
+cable (2 features in Transpower's open FeatureServer, CC-BY 4.0). The
+panel labels the layer &quot;Power lines — OSM · partial&quot;.</li>
+<li>Building zone assignment is centroid-based; parcels straddling zone
+boundaries take the zone under their centroid.</li>
+<li><strong>Population figures are estimates, not official statistics</strong> (Stats NZ's
+own framing): SA1 estimated resident population, rounded to the nearest 10,
+is proportionally spread over dwelling point locations (Statistical
+Location Register) and summed per 250 m cell. PopEst2025/2024 are
+provisional (published Oct 2025, based on the 2023 Census); year-on-year
+cell changes can also reflect SA1 boundary and dwelling-dataset revisions
+rather than real population change. Cell values are fractional after the
+spread; we round to whole people at pack time.</li>
+</ul>
+<h2 id="narrative-sources-tour-captions">Narrative sources (tour captions)</h2>
+<ul>
+<li>Wynyard Quarter / Te Ara Tukutuku: <a href="https://www.panuku.co.nz/wynyard-quarter">Eke Panuku</a> ·
+<a href="https://www.ekepanuku.co.nz/wynyard-quarter/chapter/wynyard-point">Wynyard Point chapter</a> ·
+<a href="https://ourauckland.aucklandcouncil.govt.nz/news/2022/03/the-plan-for-the-next-stage-of-wynyard-quarter/">OurAuckland 2022</a> ·
+<a href="https://www.nzherald.co.nz/property/wynyard-quarter-park-taking-shape-as-te-ara-tukutuku-earthworks-progress/GN3MFULSJBAPRELTPYPBIRJSXI/">NZ Herald</a></li>
+<li>AT frequent bus network (42 routes, ≥every 15 min, 7am–7pm, 7 days;
+~750k residents within a 10-min walk):
+<a href="https://at.govt.nz/bus-train-ferry/bus-services/frequent-buses-on-key-routes">AT — frequent buses on key routes</a></li>
+<li>Watercare wastewater network (8,000+ km of pipes, 518 pump stations,
+400M litres/day): <a href="https://www.watercare.co.nz/home/about-us/what-we-do/wastewater">Watercare — wastewater</a></li>
+<li>City Rail Link (handover June 2026, opening H2 2026):
+<a href="https://www.cityraillink.co.nz/">cityraillink.co.nz</a> ·
+<a href="https://at.govt.nz/projects-initiatives/city-centre-projects-and-initiatives/city-rail-link-auckland-s-new-network-in-2026">Auckland Transport</a> ·
+<a href="https://www.1news.co.nz/2025/11/28/aucklands-long-awaited-city-rail-link-to-open-in-second-half-of-2026/">1News</a></li>
+</ul>
+<h2 id="software">Software</h2>
+<p><a href="https://threejs.org">three.js</a> r147 (MIT) ·
+<a href="https://github.com/mapbox/earcut">earcut</a> 2.2.4 (ISC) ·
+<a href="https://geopandas.org">GeoPandas</a> /
+<a href="https://pyogrio.readthedocs.io">pyogrio</a> /
+<a href="https://rasterio.readthedocs.io">rasterio</a> /
+<a href="https://pyproj4.github.io/pyproj">pyproj</a> /
+<a href="https://osmnx.readthedocs.io">OSMnx</a> /
+<a href="https://numpy.org">NumPy</a> /
+<a href="https://github.com/Esri/lerc">lerc</a> (Apache-2.0) ·
+<a href="https://ffmpeg.org">ffmpeg</a> (video conversion) ·
+WebAudio original generative score (no licensed audio bundled)</p>
+
+</body>
+</html>

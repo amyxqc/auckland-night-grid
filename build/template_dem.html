@@ -1,0 +1,3038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auckland // night grid — terrain</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#07090c; }
+  canvas { display:block; cursor:none; }
+  /* sci-fi reticle cursor: ring + spinning arc + dot, corner brackets on lock */
+  #cursor { position:fixed; left:0; top:0; z-index:40; pointer-events:none;
+            width:34px; height:34px; margin:-17px 0 0 -17px; display:none; }
+  #cursor .ring { position:absolute; inset:7px; border:1px solid rgba(255,45,149,.85);
+                  border-radius:50%; transition:inset .16s, border-color .16s; }
+  #cursor .arc { position:absolute; inset:2px; border-radius:50%;
+                 border:1px solid transparent; border-top-color:rgba(127,231,255,.75);
+                 animation:cspin 2.4s linear infinite; }
+  #cursor .dot { position:absolute; left:50%; top:50%; width:3px; height:3px;
+                 margin:-1.5px 0 0 -1.5px; background:#ff2d95; border-radius:50%;
+                 transition:background .16s; }
+  #cursor .tick { position:absolute; width:8px; height:8px; border:0 solid #7fe7ff;
+                  opacity:0; transition:opacity .16s, transform .16s; }
+  #cursor .tl { left:0; top:0; border-width:1px 0 0 1px; }
+  #cursor .tr { right:0; top:0; border-width:1px 1px 0 0; }
+  #cursor .bl { left:0; bottom:0; border-width:0 0 1px 1px; }
+  #cursor .br { right:0; bottom:0; border-width:0 1px 1px 0; }
+  #cursor.hov .ring { inset:1px; border-color:rgba(127,231,255,.95); }
+  #cursor.hov .dot { background:#7fe7ff; }
+  #cursor.hov .tick { opacity:1; }
+  #cursor.hov .tl { transform:translate(-3px,-3px); }
+  #cursor.hov .tr { transform:translate(3px,-3px); }
+  #cursor.hov .bl { transform:translate(-3px,3px); }
+  #cursor.hov .br { transform:translate(3px,3px); }
+  #cursor.drag .ring { inset:10px; border-color:rgba(255,184,71,.9); }
+  #cursor.drag .arc { border-top-color:rgba(255,184,71,.8); animation-duration:.8s; }
+  #cursor.drag .dot { background:#ffb847; }
+  @keyframes cspin { to { transform:rotate(360deg); } }
+  .ripple { position:fixed; z-index:39; pointer-events:none; width:12px; height:12px;
+            margin:-6px 0 0 -6px; border:1px solid rgba(127,231,255,.85);
+            border-radius:50%; animation:rip .55s ease-out forwards; }
+  @keyframes rip { to { transform:scale(6); opacity:0; } }
+  /* intro story card */
+  #intro { position:fixed; inset:0; z-index:25; display:flex; align-items:center;
+           justify-content:center; background:rgba(4,6,9,.62);
+           backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+           transition:opacity .6s; }
+  #intro.gone { opacity:0; pointer-events:none; }
+  #introcard { max-width:520px; margin:20px; padding:28px 32px;
+               background:rgba(13,16,21,.94); border:1px solid #2c3542;
+               border-left:3px solid #ff2d95; border-radius:14px;
+               font:12.5px/1.7 "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; color:#c9d2dc; }
+  #introcard h1 { margin:0 0 2px; font-size:17px; letter-spacing:1.5px; color:#e8ebef; }
+  #introcard .sub { color:#8b95a3; font-size:12px; letter-spacing:.6px; margin-bottom:14px; }
+  #introcard .hintline { color:#8b95a3; font-size:12px; margin-top:12px; }
+  #introcard .btns { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .cbtn { font:13px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; cursor:pointer;
+          padding:9px 16px; border-radius:8px; border:1px solid #3a4552;
+          background:#171c24; color:#e8ebef; letter-spacing:.4px; }
+  .cbtn:hover { border-color:#ff2d95; color:#fff; }
+  .cbtn.primary { background:#ff2d95; border-color:#ff2d95; color:#12040c; font-weight:600; }
+  .cbtn.primary:hover { background:#ff56ab; }
+  /* tour mode */
+  #caption { position:fixed; left:50%; bottom:7%; transform:translateX(-50%);
+             z-index:26; max-width:760px; text-align:center; pointer-events:none;
+             font:15.5px/1.6 "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+             color:#eef4f8; text-shadow:0 0 14px rgba(60,180,220,.55), 0 1px 3px #000;
+             opacity:0; padding:10px 22px; border-radius:12px;
+             background:rgba(7,10,14,.58);
+             backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  #tourtitle { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
+               z-index:26; text-align:center; pointer-events:none; opacity:0; width:90%;
+               font:200 34px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+               color:#eef6fc; letter-spacing:4px;
+               text-shadow:0 0 34px rgba(255,45,149,.5), 0 2px 8px #000; }
+  #tourtitle .t2 { font-size:11.5px; font-weight:300; letter-spacing:2.5px;
+                   color:#b4cbd9; margin-top:16px; }
+  #srcmodal { position:fixed; inset:0; z-index:32; display:none; align-items:center;
+              justify-content:center; background:rgba(4,6,9,.7);
+              backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  #srcmodal.open { display:flex; }
+  #srccard { max-width:640px; max-height:82vh; overflow-y:auto; margin:20px;
+             padding:24px 30px; background:rgba(13,16,21,.96);
+             border:1px solid #2c3542; border-left:3px solid #39d7ff;
+             border-radius:14px; color:#c9d2dc;
+             font:13px/1.6 "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; }
+  #srccard h2 { margin:0 0 10px; font-size:17px; letter-spacing:.8px; color:#e8ebef; }
+  #srccard h3 { margin:14px 0 4px; font-size:12px; letter-spacing:.8px;
+                text-transform:uppercase; color:#8b95a3; }
+  #srccard ul { margin:4px 0; padding-left:18px; }
+  #srccard li { margin:4px 0; }
+  #srccard a { color:#9fd8e8; }
+  #srccard .hintline { color:#5f6875; font-size:11px; margin-top:14px; }
+  #lmtag { position:fixed; left:50%; bottom:15%; transform:translateX(-50%);
+           z-index:26; pointer-events:none; opacity:0;
+           font:600 13px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+           color:#9fe6ff; letter-spacing:1.2px; padding:5px 14px; border-radius:8px;
+           background:rgba(7,10,14,.62); border:1px solid rgba(80,200,240,.35); }
+  #tourexit { position:fixed; top:16px; right:16px; z-index:27; display:none; }
+  body.touring #panel { opacity:.12; pointer-events:none; }
+  body.touring #cursor, body.touring #tip { display:none !important; }
+  #tourbtns { display:flex; gap:8px; margin-top:10px; }
+  #tourbtns .cbtn { padding:5px 10px; font-size:12px; flex:1; }
+  .msel { width:100%; margin-top:8px; background:#171c24; color:#c9d2dc;
+          border:1px solid #3a4552; border-radius:8px; padding:6px 8px; cursor:pointer;
+          font:12px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; }
+  .msel:hover { border-color:#ff2d95; }
+  /* north arrow + scale bar */
+  #navwidget { position:fixed; right:16px; bottom:16px; z-index:10; display:flex;
+               flex-direction:column; align-items:flex-end; gap:8px; }
+  #compass { cursor:pointer; }
+  #compass:hover circle { stroke:#ff2d95; }
+  #needle { transform-origin:23px 23px; }
+  #scalebar { background:rgba(13,16,21,.85); border:1px solid #232a35; border-radius:8px;
+              padding:6px 10px 7px; font:10px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+              color:#8b95a3; text-align:center; }
+  #scaleline { height:0; border-bottom:2px solid #e8ebef; border-left:2px solid #e8ebef;
+               border-right:2px solid #e8ebef; padding-top:3px; box-sizing:border-box;
+               margin-bottom:3px; }
+  body.touring #navwidget { opacity:.12; pointer-events:none; }
+  #viewbtns { display:flex; gap:6px; }
+  .vbtn { padding:4px 9px; font-size:10px; letter-spacing:.5px; border-radius:6px; }
+  #panel {
+    position:fixed; top:16px; left:16px; z-index:10;
+    max-height:calc(100vh - 32px); overflow-y:auto;
+    background:rgba(13,16,21,.85); border:1px solid #232a35; border-radius:12px;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    padding:14px 16px; width:250px;
+    font:12px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; color:#e8ebef;
+  }
+  #panel h1 { font-size:13px; letter-spacing:.8px; text-transform:uppercase; margin:0 0 6px; font-weight:600; letter-spacing:.4px; }
+  #panel .muted { color:#8b95a3; }
+  #counts { margin:0 0 10px; }
+  #legend {
+    height:10px; border-radius:5px; margin:4px 0 2px;
+    background:linear-gradient(90deg,#1b2b4a,#7484a6 45%,#9fd8e8 75%,#eaffff);
+  }
+  #legendlbl { display:flex; justify-content:space-between; font-size:11px; color:#8b95a3; margin-bottom:10px; }
+  label.opt { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; user-select:none; }
+  label.opt input { accent-color:#ff2d95; width:14px; height:14px; cursor:pointer; }
+  #panel, #zonelegend, #srccard { scrollbar-width:none; }
+  #panel::-webkit-scrollbar, #zonelegend::-webkit-scrollbar,
+  #srccard::-webkit-scrollbar { display:none; }
+  .sectall { float:right; color:#3a4552; cursor:pointer; font-weight:400; }
+  .sectall:hover { color:#ff2d95; }
+  .sect { margin:10px 0 3px; padding-top:8px; border-top:1px solid #232a35;
+          font-size:9.5px; letter-spacing:1.4px; color:#5f6875; font-weight:600;
+          cursor:pointer; user-select:none; }
+  .sect:hover { color:#e8ebef; }
+  .sect::after { content:" ▾"; opacity:.7; }
+  .sect.closed::after { content:" ▸"; }
+  .rowhide { display:none !important; }
+  #panelmin { position:absolute; top:10px; right:12px; cursor:pointer;
+              color:#8b95a3; font:16px/1 Menlo, Consolas, monospace;
+              user-select:none; }
+  #panelmin:hover { color:#ff2d95; }
+  #panel.min { width:auto; padding:10px 38px 10px 16px; }
+  #panel.min > *:not(h1):not(#panelmin) { display:none; }
+  #panel h1 { padding-right:20px; }
+  #hsub { font-size:11px; color:#5f6875; margin:2px 0 10px; }
+  #skyTime { width:100%; accent-color:#ff2d95; cursor:pointer; margin:2px 0 4px; }
+  #clock { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .zsw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  #zonelegend div { margin:2px 0; }
+  #zonelegend div[data-zc] { cursor:pointer; }
+  #zonelegend div[data-zc]:hover { color:#c9d2dc; }
+  #zonelegend div.zon { color:#eef4f8; }
+  #zonelegend div.zon .zsw { outline:1px solid #7fe7ff; }
+  #hint { margin-top:10px; font-size:11px; color:#8b95a3; }
+  #sources { margin-top:10px; padding-top:8px; border-top:1px solid #232a35;
+             font-size:10px; line-height:1.5; color:#5f6875; }
+  #sources a { color:#8b95a3; font-weight:600; text-decoration:underline dotted; }
+  #sources a:hover { color:#e8ebef; }
+  #tip {
+    position:fixed; z-index:30; display:none; pointer-events:none; max-width:280px;
+    background:rgba(13,16,21,.93); border:1px solid #2c3542; border-radius:8px;
+    padding:8px 11px; font:12px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    color:#e8ebef; line-height:1.5;
+  }
+  #tip .tname { font-weight:600; font-size:13px; margin-bottom:2px; }
+  #tip .muted { color:#8b95a3; }
+  #tip .zsw { margin-right:5px; }
+  #loading {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#07090c; color:#8b95a3; z-index:28;
+    font:13px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+</style>
+</head>
+<body>
+<div id="loading">building geometry &hellip;</div>
+<div id="panel">
+  <div id="panelmin" title="collapse panel">&#8211;</div>
+  <h1>Auckland // night grid</h1>
+  <div id="counts" class="muted"></div>
+  <div id="hsub"></div>
+  <div id="legend"></div>
+  <div id="legendlbl"><span>6 m</span><span>height (log)</span><span>320 m+</span></div>
+  <div class="sect">SCENE</div>
+  <label class="opt"><input type="checkbox" id="ckBloom" checked> Bloom glow</label>
+  <label class="opt"><input type="checkbox" id="ckScan" checked> Floor scanlines</label>
+  <label class="opt"><input type="checkbox" id="ckPulse" checked> City pulse</label>
+  <label class="opt"><input type="checkbox" id="ckDimBase"> Dim base map (see layers)</label>
+  <div class="sect">MOBILITY</div>
+  <label class="opt"><input type="checkbox" id="ckTraffic" checked> Car traffic</label>
+  <label class="opt"><input type="checkbox" id="ckRail" checked> Rail &amp; trains <span style="color:#8b95a3">incl. CRL</span></label>
+  <label class="opt"><input type="checkbox" id="ckBus" checked> Bus routes <span style="color:#8b95a3">school = yellow</span></label>
+  <label class="opt"><input type="checkbox" id="ckFerryR" checked> Ferry routes</label>
+  <label class="opt"><input type="checkbox" id="ckCycleway"> Cycleways</label>
+  <div class="sect">INFRASTRUCTURE</div>
+  <label class="opt"><input type="checkbox" id="ckPower" checked> Power lines <span style="color:#8b95a3">OSM · partial</span></label>
+  <div id="pwnote" style="display:block; margin:2px 0 4px; font-size:11px; color:#8b95a3;">
+    only what volunteers have mapped in OSM &mdash; the network operators
+    don&rsquo;t offer their line geometry for download (central Auckland is
+    largely underground). Authoritative views:
+    <a href="https://www.vector.co.nz/outages" target="_blank"
+       rel="noopener">Vector network map</a> &middot;
+    <a href="https://data-transpower.opendata.arcgis.com/" target="_blank"
+       rel="noopener">Transpower open data</a> (national grid)
+  </div>
+  <label class="opt"><input type="checkbox" id="ckWater" checked> Water &amp; streams</label>
+  <label class="opt"><input type="checkbox" id="ckWaste"> Wastewater mains</label>
+  <div class="sect">PLANNING &amp; RISK</div>
+  <label class="opt"><input type="checkbox" id="ckZone"> Zoning colors</label>
+  <div id="zonelegend" style="display:none; margin:4px 0 2px; font-size:11px; color:#8b95a3;
+       max-height:170px; overflow-y:auto;"></div>
+  <label class="opt"><input type="checkbox" id="ckUpzone"> Intensification zones</label>
+  <div id="upznote" style="display:none; margin:2px 0 4px; font-size:11px; color:#8b95a3;">
+    highlights zone <i>types</i> created to enable density &mdash; Terrace Housing
+    &amp; Apartment Buildings, Mixed Housing Urban, Two-Storey Medium Density
+    (AUP 2016 &amp; later plan changes); not a parcel-level before/after diff
+  </div>
+  <label class="opt" id="popRow"><input type="checkbox" id="ckPop"> Population density</label>
+  <div id="popnote" style="display:none; margin:2px 0 4px; font-size:11px; color:#8b95a3;"></div>
+  <label class="opt"><input type="checkbox" id="ckTsu"> Tsunami evac zones</label>
+  <div id="tsulegend" style="display:none; margin:2px 0 4px; font-size:11px; color:#8b95a3;">
+    <div><span class="zsw" style="background:#c22e38"></span>Red &mdash; beach &amp; marine threat</div>
+    <div><span class="zsw" style="background:#c47a1e"></span>Orange &mdash; most land evacuations</div>
+    <div><span class="zsw" style="background:#bfa62a"></span>Yellow &mdash; worst-case evacuation</div>
+  </div>
+  <label class="opt"><input type="checkbox" id="ckExtent" checked> Data extent frame</label>
+  <div class="sect">SKY &amp; TIME</div>
+  <label class="opt"><input type="checkbox" id="ckCycle" checked> Day cycle <span id="clock" class="muted">06:00</span></label>
+  <input type="range" id="skyTime" min="0" max="23.95" step="0.05" value="6" aria-label="time of day">
+  <div id="hint">drag rotate &middot; right-drag pan &middot; scroll zoom &middot; hover for
+  details &middot; double-click to fly to a building<br>
+  &#10022; Matariki rises in the north-east before dawn &mdash; m&#257;nawatia a Matariki</div>
+  <div id="tourbtns">
+    <button class="cbtn" id="btnTour2">&#9654; tour</button>
+    <button class="cbtn" id="btnRec2">&#9210; record</button>
+  </div>
+  <select id="musicSel2" class="msel" aria-label="tour soundtrack">
+    <option value="ambient" selected>&#9834; ambient score (built-in)</option>
+    <option value="file">&#9834; your own track&hellip;</option>
+    <option value="none">&#9834; no music</option>
+  </select>
+  <select id="qualSel2" class="msel" aria-label="recording quality">
+    <option value="1080p30" selected>&#9210; 1080p &middot; 30 fps</option>
+    <option value="1080p60">&#9210; 1080p &middot; 60 fps</option>
+    <option value="1440p30">&#9210; 1440p &middot; 30 fps</option>
+    <option value="2160p30">&#9210; 4K &middot; 30 fps</option>
+  </select>
+  <div id="sources">
+    data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank"
+    rel="noopener">OpenStreetMap</a> contributors (buildings &middot; roads &middot; power &middot;
+    water &middot; trees &middot; parks) &middot; terrain: <a
+    href="https://tiledimageservices1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Auckland_Region_Digital_Elevation_Model__DEM__2024/ImageServer"
+    target="_blank" rel="noopener">Auckland 2024 LiDAR DEM</a> &middot;
+    zoning &amp; tsunami evac zones: <a href="https://data-aucklandcouncil.opendata.arcgis.com/"
+    target="_blank" rel="noopener">Auckland Council</a> Unitary Plan operative base
+    zones &amp; Auckland Emergency Management (CC-BY 4.0) &middot;
+    waterfront regeneration: <a href="https://www.panuku.co.nz/wynyard-quarter"
+    target="_blank" rel="noopener">Eke Panuku</a> Wynyard Quarter programme &middot;
+    transit: <a href="https://www.cityraillink.co.nz/" target="_blank"
+    rel="noopener">City Rail Link</a> &amp; OSM bus-route relations &middot;
+    sky: Matariki / M45 &amp; the winter Milky Way &middot;
+    <a href="#" id="srcopen">all sources &amp; methods</a>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="cursor"><div class="arc"></div><div class="ring"></div><div class="dot"></div>
+<div class="tick tl"></div><div class="tick tr"></div><div class="tick bl"></div><div class="tick br"></div></div>
+
+<div id="intro">
+  <div id="introcard">
+    <h1>AUCKLAND // NIGHT GRID</h1>
+    <div class="sub">T&#256;MAKI MAKAURAU &middot; DRAWN ENTIRELY FROM OPEN DATA<br>
+      by <b>Amy X. Chen</b> &middot; <a href="https://github.com/amyxqc"
+      target="_blank" rel="noopener" style="color:#8b95a3">github.com/amyxqc</a></div>
+    <div>
+      Sixty-one thousand buildings, the streets that pulse between them, the volcanic
+      ground beneath &mdash; and the winter sky above. Every light in this city is a
+      record: an OpenStreetMap footprint, a Unitary Plan zone, a LiDAR elevation, a
+      tsunami line on a council map. And this week, before dawn, the nine stars of
+      <b>Matariki</b> rise over the north-east horizon to open the M&#257;ori new year.
+    </div>
+    <div class="hintline">hover any building for its records &middot; double-click to fly
+      to it &middot; slide the clock through the day &middot; toggle the layers</div>
+    <select id="musicSel" class="msel" aria-label="tour soundtrack">
+      <option value="ambient" selected>&#9834; tour soundtrack: ambient score (built-in)</option>
+      <option value="file">&#9834; your own track&hellip; (waiata / NZ artist audio file)</option>
+      <option value="none">&#9834; no music</option>
+    </select>
+    <input type="file" id="musicFile" accept="audio/*" style="display:none">
+    <select id="qualSel" class="msel" aria-label="recording quality">
+      <option value="1080p30" selected>&#9210; recording: 1080p &middot; 30 fps (smoothest)</option>
+      <option value="1080p60">&#9210; recording: 1080p &middot; 60 fps</option>
+      <option value="1440p30">&#9210; recording: 1440p &middot; 30 fps</option>
+      <option value="2160p30">&#9210; recording: 4K &middot; 30 fps (needs a fast GPU)</option>
+    </select>
+    <div class="btns">
+      <button class="cbtn primary" id="btnTour">&#9654;&nbsp; cinematic tour</button>
+      <button class="cbtn" id="btnRec">&#9210;&nbsp; record tour as video</button>
+      <button class="cbtn" id="btnFree">explore freely</button>
+    </div>
+  </div>
+</div>
+<div id="srcmodal">
+  <div id="srccard">
+    <h2>Sources &amp; methods</h2>
+    <h3>Geospatial data (fetched 6&ndash;7 July 2026)</h3>
+    <ul>
+      <li>Buildings &amp; their names, roads, water &amp; streams, trees,
+        ferry routes, CRL alignment ways &mdash;
+        &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank"
+        rel="noopener">OpenStreetMap</a> contributors (ODbL), via OSMnx &amp;
+        the <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a></li>
+      <li>Power lines &amp; substations: OpenStreetMap (ODbL) &mdash;
+        <b>indicative only</b>: what volunteers have mapped, mostly overhead
+        11&nbsp;kV. Central Auckland&rsquo;s distribution network (Vector) is
+        largely underground and not open data; the only national-grid asset
+        in this window is
+        <a href="https://data-transpower.opendata.arcgis.com/" target="_blank"
+        rel="noopener">Transpower</a>&rsquo;s 220&nbsp;kV Hobson St cable</li>
+      <li>Terrain &amp; heights: <a href="https://tiledimageservices1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Auckland_Region_Digital_Elevation_Model__DEM__2024/ImageServer"
+        target="_blank" rel="noopener">Auckland Council 2024 LiDAR DEM</a>
+        (1 m source, packed to a 15 m grid) and the matching 2024 DSM
+        (2 m) for derived building heights, CC-BY 4.0</li>
+      <li>Zoning: <a href="https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Unitary_Plan_Base_Zone/FeatureServer"
+        target="_blank" rel="noopener">Unitary Plan operative base zones</a>
+        with the official ZONE code domain,
+        <a href="https://data-aucklandcouncil.opendata.arcgis.com/" target="_blank"
+        rel="noopener">Auckland Council Open Data</a>, CC-BY 4.0</li>
+      <li>Tsunami evacuation zones: Auckland Emergency Management,
+        via Auckland Council Open Data, CC-BY 4.0</li>
+      <li>Bus &amp; school-bus routes and stops, train corridors &amp;
+        stations, and the cycling network (facility type, status, local
+        board): <a href="https://data-aucklandcouncil.opendata.arcgis.com/"
+        target="_blank" rel="noopener">Auckland Transport</a> BusService,
+        Train_Route, Train_Station &amp; Cycling_Network datasets via
+        Auckland Open Data, CC-BY 4.0 &mdash; hover any route, stop or
+        station for its record</li>
+      <li>Parks: Auckland Council <b>Park Extents</b> (3,944 regional records
+        with name, local board &amp; address — hover any park), CC-BY 4.0</li>
+      <li>Wastewater mains: <a href="https://www.watercare.co.nz/" target="_blank"
+        rel="noopener">Watercare</a> pipe network open data (laterals excluded)</li>
+    </ul>
+    <h3>Derived statistics</h3>
+    <ul>
+      <li>Corridor evidence: per-building distance to the nearest major road
+        (spatial join over 61,228 centroids) crossed with zone codes &mdash;
+        35% of residential buildings &le;150 m of an arterial are in
+        higher-density zones vs 6% beyond 300 m.</li>
+      <li><b>Caveat:</b> the &ldquo;intensification zones&rdquo; highlight
+        classifies today&rsquo;s zone <i>types</i> (Terrace Housing &amp;
+        Apartments, Mixed Housing Urban, Two-Storey Medium Density) &mdash;
+        zones created to enable density &mdash; not a parcel-by-parcel diff
+        against pre-2016 district plans.</li>
+    </ul>
+    <h3>Confidence &amp; heights method</h3>
+    <ul>
+      <li><b>Heights are now LiDAR-measured for almost every building.</b>
+        Where OSM carries a height or storey tag (319 + 1,475 buildings) that
+        value is kept; for the rest, height = the median 2024 <b>LiDAR DSM</b>
+        sample inside the footprint (2 m pixels, interior only) minus the
+        DEM ground at the centroid. Every hover tooltip discloses which
+        source a building uses.</li>
+      <li><b>Known limits of DSM heights:</b> tree canopy overhanging a small
+        structure can inflate its median; roof medians sit below parapets on
+        flat-roofed towers; and buildings too small to contain a 2 m interior
+        pixel keep the 4 m default.</li>
+      <li>Footprints, zoning, terrain, and networks don&rsquo;t depend on
+        height &mdash; the zoning shares, corridor statistics, and
+        tsunami/terrain analysis are independent of the height method.</li>
+    </ul>
+    <h3>Narrative</h3>
+    <ul>
+      <li>Wynyard Quarter &amp; Te Ara Tukutuku:
+        <a href="https://www.panuku.co.nz/wynyard-quarter" target="_blank"
+        rel="noopener">Eke Panuku</a>,
+        <a href="https://ourauckland.aucklandcouncil.govt.nz/news/2022/03/the-plan-for-the-next-stage-of-wynyard-quarter/"
+        target="_blank" rel="noopener">OurAuckland</a></li>
+      <li>City Rail Link status &amp; stations:
+        <a href="https://www.cityraillink.co.nz/" target="_blank" rel="noopener">cityraillink.co.nz</a>,
+        <a href="https://at.govt.nz/projects-initiatives/city-centre-projects-and-initiatives/city-rail-link-auckland-s-new-network-in-2026"
+        target="_blank" rel="noopener">Auckland Transport</a></li>
+    </ul>
+    <h3>Sky &amp; software</h3>
+    <ul>
+      <li>Matariki / M45 at catalogue J2000 star positions; sidereal-time dome
+        rotation and solar altitude/azimuth for latitude &minus;36.85&deg;</li>
+      <li>three.js r147 (MIT) &middot; earcut (ISC) &middot; GeoPandas /
+        rasterio / pyproj / OSMnx / lerc &middot; WebAudio original score</li>
+    </ul>
+    <div class="hintline">built by <a href="https://github.com/amyxqc" target="_blank"
+      rel="noopener" style="color:#8b95a3">Amy X. Chen (@amyxqc)</a> &middot;
+      corrections, questions or feedback:
+      <a href="https://www.linkedin.com/in/amyxiaoqianchen/" target="_blank"
+      rel="noopener" style="color:#8b95a3"><svg width="10" height="10" viewBox="0 0 24 24"
+      fill="#8b95a3" style="vertical-align:-1px"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0
+      4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.2 8h4.6v14.8H.2V8zm7.6 0h4.4v2c.6-1.1
+      2.1-2.3 4.3-2.3 4.6 0 5.5 3 5.5 7v8.1h-4.6v-7.2c0-1.7 0-4-2.4-4s-2.8 1.9-2.8
+      3.9v7.3H7.8V8z"/></svg> LinkedIn</a> &middot;
+      full provenance in SOURCES.md &middot; click anywhere to close</div>
+  </div>
+</div>
+<div id="caption"></div>
+<div id="lmtag"></div>
+<div id="tourtitle">T&#256;MAKI MAKAURAU &mdash; NIGHT GRID
+  <div class="t2">TERRAIN &middot; MATARIKI &middot; THE UNITARY PLAN &mdash; AUCKLAND FROM OPEN DATA</div>
+  <div class="t2" style="margin-top:6px; color:#8b95a3">AMY X. CHEN &middot; GITHUB.COM/AMYXQC</div>
+</div>
+<button class="cbtn" id="tourexit">&#10005; exit tour</button>
+<div id="navwidget">
+  <div id="viewbtns">
+    <button class="cbtn vbtn" id="btnPlan" title="straight-down plan view">plan</button>
+    <button class="cbtn vbtn" id="btnProfile" title="low skyline elevation from afar">profile</button>
+  </div>
+  <svg id="compass" width="46" height="46" viewBox="0 0 46 46" role="button" aria-label="reset north">
+    <circle cx="23" cy="23" r="21" fill="rgba(13,16,21,.85)" stroke="#2c3542"/>
+    <g id="needle">
+      <polygon points="23,7 27.5,25 23,21.5 18.5,25" fill="#ff2d95"/>
+      <polygon points="23,39 27.5,25 23,28.5 18.5,25" fill="#5f6875"/>
+      <text x="23" y="17.5" text-anchor="middle" font-size="8.5" fill="#e8ebef"
+            font-family="Menlo, Consolas, monospace" font-weight="600">N</text>
+    </g>
+  </svg>
+  <div id="scalebar"><div id="scaleline"></div><div id="scalelbl"></div></div>
+</div>
+
+<!--LIBS-->
+
+<script>
+/*PAYLOAD*/
+</script>
+
+<script>
+(function () {
+"use strict";
+
+// surface any startup error on the loading overlay instead of hanging silently
+window.onerror = function (msg, src, line, col) {
+  var el = document.getElementById("loading");
+  if (el) el.textContent = "startup error: " + msg + "  [line " + line + ":" + col + "]";
+};
+
+// this file is a build template — libs and data are injected by pack_auckland_dem.py
+if (typeof P === "undefined" || typeof THREE === "undefined") {
+  document.getElementById("loading").textContent =
+    "this is the raw template — run build/pack_auckland_dem.py, then open auckland-scifi-terrain.html";
+  document.getElementById("intro").style.display = "none";
+  return;
+}
+
+// ---------- decode base64 -> typed arrays ----------
+function bytes(b64) {
+  const s = atob(b64), a = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+const bLens    = new Uint16Array(bytes(P.bLens).buffer);
+const bRoles   = new Uint8Array(bytes(P.bRoles).buffer);
+const bStarts  = new Int32Array(bytes(P.bStarts).buffer);
+const bDeltas  = new Int16Array(bytes(P.bDeltas).buffer);
+const bRings   = new Uint8Array(bytes(P.bRings).buffer);
+const bHeights = new Float32Array(bytes(P.bHeights).buffer);
+const bBase    = new Float32Array(bytes(P.bBase).buffer);
+const rLens    = new Uint16Array(bytes(P.rLens).buffer);
+const rStarts  = new Int32Array(bytes(P.rStarts).buffer);
+const rDeltas  = new Int16Array(bytes(P.rDeltas).buffer);
+const rElev    = new Int16Array(bytes(P.rElev).buffer);
+const rTier    = new Uint8Array(bytes(P.rTier).buffer);
+const tElev    = new Int16Array(bytes(P.tElev).buffer);
+const tMask    = new Uint8Array(bytes(P.tMask).buffer);   // 0 land, 1 sea, 2 park
+const tTsu     = new Uint8Array(bytes(P.tTsu).buffer);    // 0 none, 1 yellow, 2 orange, 3 red
+const treeXY   = new Int32Array(bytes(P.vTreeXY).buffer);
+const treeE    = new Int16Array(bytes(P.vTreeE).buffer);
+const bZone    = new Uint8Array(bytes(P.bZone).buffer);   // Unitary Plan class
+const bZoneCode= new Uint8Array(bytes(P.bZoneCode).buffer); // raw Unitary Plan ZONE code
+const bHSrc    = new Uint8Array(bytes(P.bHSrc).buffer);   // 0 default, 1 height tag, 2 levels tag
+const bNames   = new Map(P.meta.names);                   // sparse OSM building names
+const pwLens   = new Uint16Array(bytes(P.pwLens).buffer);
+const pwStarts = new Int32Array(bytes(P.pwStarts).buffer);
+const pwDeltas = new Int16Array(bytes(P.pwDeltas).buffer);
+const pwElev   = new Int16Array(bytes(P.pwElev).buffer);
+const pwPtXY   = new Int32Array(bytes(P.pwPtXY).buffer);
+const pwPtE    = new Int16Array(bytes(P.pwPtE).buffer);
+const pwPtT    = new Uint8Array(bytes(P.pwPtT).buffer);   // 1 = substation
+const waLens   = new Uint16Array(bytes(P.waLens).buffer);
+const waStarts = new Int32Array(bytes(P.waStarts).buffer);
+const waDeltas = new Int16Array(bytes(P.waDeltas).buffer);
+const waElev   = new Int16Array(bytes(P.waElev).buffer);
+const rlLens   = new Uint16Array(bytes(P.rlLens).buffer);   // rail
+const rlStarts = new Int32Array(bytes(P.rlStarts).buffer);
+const rlDeltas = new Int16Array(bytes(P.rlDeltas).buffer);
+const rlElev   = new Int16Array(bytes(P.rlElev).buffer);
+const feLens   = new Uint16Array(bytes(P.feLens).buffer);   // ferry routes
+const feStarts = new Int32Array(bytes(P.feStarts).buffer);
+const feDeltas = new Int16Array(bytes(P.feDeltas).buffer);
+const feElev   = new Int16Array(bytes(P.feElev).buffer);
+const cyLens   = new Uint16Array(bytes(P.cyLens).buffer);   // cycleways
+const cyStarts = new Int32Array(bytes(P.cyStarts).buffer);
+const cyDeltas = new Int16Array(bytes(P.cyDeltas).buffer);
+const cyElev   = new Int16Array(bytes(P.cyElev).buffer);
+const crLens   = new Uint16Array(bytes(P.crLens).buffer);   // City Rail Link tunnels
+const crStarts = new Int32Array(bytes(P.crStarts).buffer);
+const crDeltas = new Int16Array(bytes(P.crDeltas).buffer);
+const crElev   = new Int16Array(bytes(P.crElev).buffer);
+const buLens   = new Uint16Array(bytes(P.buLens).buffer);   // bus routes (with multiplicity)
+const buStarts = new Int32Array(bytes(P.buStarts).buffer);
+const buDeltas = new Int16Array(bytes(P.buDeltas).buffer);
+const buElev   = new Int16Array(bytes(P.buElev).buffer);
+const wwLens   = new Uint16Array(bytes(P.wwLens).buffer);   // wastewater mains (Watercare)
+const wwStarts = new Int32Array(bytes(P.wwStarts).buffer);
+const wwDeltas = new Int16Array(bytes(P.wwDeltas).buffer);
+const wwElev   = new Int16Array(bytes(P.wwElev).buffer);
+const sbLens   = new Uint16Array(bytes(P.sbLens).buffer);   // AT school bus routes
+const sbStarts = new Int32Array(bytes(P.sbStarts).buffer);
+const sbDeltas = new Int16Array(bytes(P.sbDeltas).buffer);
+const sbElev   = new Int16Array(bytes(P.sbElev).buffer);
+const buAttr   = new Uint16Array(bytes(P.buAttr).buffer);   // route index per packed line
+const sbAttr   = new Uint16Array(bytes(P.sbAttr).buffer);
+const rlAttr   = new Uint16Array(bytes(P.rlAttr).buffer);
+const cyAttr   = new Uint16Array(bytes(P.cyAttr).buffer);   // AT cycle facility index
+const bsXY     = new Int32Array(bytes(P.bsXY).buffer);      // AT bus stops
+const bsE      = new Int16Array(bytes(P.bsE).buffer);
+const sbsXY    = new Int32Array(bytes(P.sbsXY).buffer);     // AT school bus stops
+const sbsE     = new Int16Array(bytes(P.sbsE).buffer);
+const pkLens   = new Uint16Array(bytes(P.pkLens).buffer);   // council park extents
+const pkRoles  = new Uint8Array(bytes(P.pkRoles).buffer);
+const pkStarts = new Int32Array(bytes(P.pkStarts).buffer);
+const pkDeltas = new Int16Array(bytes(P.pkDeltas).buffer);
+const pkRings  = new Uint8Array(bytes(P.pkRings).buffer);
+// post-2016 intensification zones: THAB (8), Mixed Housing Urban (60),
+// Two-Storey Medium Density (71) — the upzoning story per building
+const UPZONE = new Uint8Array(P.meta.nBld);
+for (let b = 0; b < P.meta.nBld; b++) {
+  const c = bZoneCode[b];
+  if (c === 8 || c === 60 || c === 71) UPZONE[b] = 255;
+}
+
+// Unitary Plan class palette — luminance hierarchy for the night-grid look.
+// Hue separation from the fixed scene accents: roads are red-pink #ff2d95 and
+// power lines pale amber #ffb847, so business takes the violet side of pink
+// (fuchsia), industrial moves to crimson, special to deep orange.
+// other blue-slate · residential indigo · business cyan (the commercial
+// signal, echoing the scene's fresnel/scanline cyan) · industrial crimson ·
+// open-space emerald · special burnt orange · coastal deep teal.
+// Whole palette kept BELOW the bloom threshold: with bloom on, zones read as
+// solid colored volumes and the glow stays reserved for roads/towers/terrain.
+const ZPAL = [[64,73,96],[51,75,157],[48,158,182],[173,52,52],
+              [36,150,90],[178,105,28],[26,118,127]];
+// detailed palette per Unitary Plan ZONE code — hue families follow the class
+// palette (residential blues/violets by intensity, business cyans/teals,
+// industry reds, open-space greens, special ambers, coastal deep teals) but
+// each operative zone is distinguishable; Mixed Use gets magenta so it can't
+// be confused with any residential blue. Falls back to ZPAL by class.
+const ZDPAL = {
+  19: [58, 91, 214],   // Single House — indigo blue
+  23: [70, 100, 150],  // Large Lot — muted slate
+  20: [90, 110, 150],  // Rural & Coastal Settlement
+  72: [80, 120, 190],  // Low Density Residential
+  18: [45, 116, 178],  // Mixed Housing Suburban — steel blue
+  70: [66, 105, 200],  // Two-Storey Single Dwelling
+  60: [95, 70, 205],   // Mixed Housing Urban — violet
+  71: [110, 90, 210],  // Two-Storey Medium Density
+  8:  [140, 60, 196],  // Terrace Housing & Apartments — purple
+  12: [201, 63, 142],  // Mixed Use — magenta
+  35: [48, 182, 201],  // City Centre — bright cyan
+  10: [40, 160, 185],  // Metropolitan Centre
+  22: [50, 170, 160],  // Town Centre
+  7:  [60, 150, 140],  // Local Centre
+  44: [70, 140, 130],  // Neighbourhood Centre
+  1:  [45, 130, 155],  // Business Park
+  49: [55, 145, 165],  // General Business
+  5:  [173, 52, 52],   // Heavy Industry — crimson
+  17: [190, 92, 48],   // Light Industry — rust
+  31: [30, 120, 70],   // Open Space: Conservation
+  32: [36, 150, 90],   // Open Space: Informal Recreation
+  33: [50, 160, 80],   // Open Space: Sport & Active Recreation
+  34: [60, 145, 95],   // Open Space: Community
+  62: [80, 170, 110],  // Open Space: Civic Spaces
+  61: [40, 140, 100],  // Green Infrastructure Corridor
+  63: [178, 140, 40],  // School
+  64: [200, 150, 60],  // Tertiary Education
+  55: [210, 120, 90],  // Healthcare & Hospital
+  54: [170, 110, 50],  // Major Recreation Facility
+  52: [180, 100, 30],  // Māori Purpose
+  53: [140, 120, 60],  // Cemetery
+  56: [160, 130, 80],  // Airports & Airfields
+  51: [150, 90, 40],   // Quarry
+  67: [130, 100, 50],  // Landfill
+  30: [26, 118, 127],  // General Coastal Marine
+  40: [30, 130, 145],  // Marina
+  45: [40, 140, 150],  // Ferry Terminal
+  37: [35, 110, 120],  // Minor Port
+  41: [25, 100, 110],  // Mooring
+  59: [30, 105, 115],  // Coastal Transition
+  39: [45, 95, 105],   // Defence
+  27: [64, 73, 96],    // Road
+  26: [75, 85, 110],   // Strategic Transport Corridor
+  25: [26, 74, 110],   // Water
+  4:  [95, 105, 85],   // Future Urban
+};
+const zoneRGB = b => ZDPAL[bZoneCode[b]] || ZPAL[bZone[b]];
+const SCALE = P.meta.scale;
+// buildings are full columns: footprint polygon extruded from sea level up to
+// (ground elevation + height), so every column meets the terrain on any slope
+const COL_BOTTOM = -2;
+
+// ---------- reconstruct absolute quantized ring coords ----------
+function reconstruct(lens, starts, deltas) {
+  let total = 0;
+  for (let i = 0; i < lens.length; i++) total += lens[i];
+  const xy = new Int32Array(total * 2);
+  const off = new Uint32Array(lens.length + 1);
+  let v = 0, d = 0;
+  for (let r = 0; r < lens.length; r++) {
+    off[r] = v;
+    let x = starts[2 * r], y = starts[2 * r + 1];
+    xy[2 * v] = x; xy[2 * v + 1] = y; v++;
+    for (let k = 1; k < lens[r]; k++) {
+      x += deltas[d++]; y += deltas[d++];
+      xy[2 * v] = x; xy[2 * v + 1] = y; v++;
+    }
+  }
+  off[lens.length] = v;
+  return { xy, off };
+}
+const B = reconstruct(bLens, bStarts, bDeltas);
+const R = reconstruct(rLens, rStarts, rDeltas);
+
+// ---------- center on buildings' bbox midpoint ----------
+let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+for (let i = 0; i < B.xy.length; i += 2) {
+  const x = B.xy[i], y = B.xy[i + 1];
+  if (x < minX) minX = x; if (x > maxX) maxX = x;
+  if (y < minY) minY = y; if (y > maxY) maxY = y;
+}
+const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+const wx = i => (B.xy[2 * i]     - cx) / SCALE;
+const wz = i => -(B.xy[2 * i + 1] - cy) / SCALE;
+
+// ---------- height -> color ramp (log scale) ----------
+const STOPS = [
+  [0.00, 0x1b, 0x2b, 0x4a],
+  [0.45, 0x74, 0x84, 0xa6],
+  [0.75, 0x9f, 0xd8, 0xe8],
+  [1.00, 0xea, 0xff, 0xff],
+];
+function rampColor(h) {
+  const t = Math.min(1, Math.max(0, Math.log(Math.max(h, 6) / 6) / Math.log(320 / 6)));
+  let i = 0;
+  while (i < STOPS.length - 2 && t > STOPS[i + 1][0]) i++;
+  const a = STOPS[i], b = STOPS[i + 1];
+  const f = (t - a[0]) / (b[0] - a[0]);
+  return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f];
+}
+
+// ---------- build merged building geometry ----------
+const SL = Math.hypot(-0.55, 0.75), SX = -0.55 / SL, SY = 0.75 / SL;
+
+let wallV = 0;
+for (let r = 0; r < bLens.length; r++) wallV += bLens[r] * 6;
+
+const polyTris = [];
+let roofV = 0;
+{
+  let ring = 0;
+  for (let b = 0; b < P.meta.nBld; b++) {
+    const nr = bRings[b];
+    let g = ring;
+    while (g < ring + nr) {
+      let end = g + 1;
+      while (end < ring + nr && bRoles[end] === 1) end++;
+      const flat = [], holes = [];
+      for (let rr = g; rr < end; rr++) {
+        if (rr > g) holes.push(flat.length / 2);
+        for (let v = B.off[rr]; v < B.off[rr + 1]; v++) flat.push(wx(v), wz(v));
+      }
+      const tris = earcut(flat, holes.length ? holes : null);
+      roofV += tris.length;
+      polyTris.push({ tris, flat, bld: b });
+      g = end;
+    }
+    ring += nr;
+  }
+}
+
+const totalV = wallV + roofV;
+const pos = new Float32Array(totalV * 3);
+const col = new Uint8Array(totalV * 3);   // color mode: height ramp
+const zcol = new Uint8Array(totalV * 3);  // color mode: Unitary Plan zoning
+const nrm = new Int8Array(totalV * 3);
+const bid = new Float32Array(totalV);     // building index, for hover picking
+const upv = new Uint8Array(totalV);       // 255 if in an intensification zone
+let p = 0;
+let curBld = 0;                           // building the next push() belongs to
+
+function push(x, y, z, r, g, b, nx, ny, nz, zr, zg, zb) {
+  pos[3 * p] = x; pos[3 * p + 1] = y; pos[3 * p + 2] = z;
+  col[3 * p] = r; col[3 * p + 1] = g; col[3 * p + 2] = b;
+  zcol[3 * p] = zr; zcol[3 * p + 1] = zg; zcol[3 * p + 2] = zb;
+  nrm[3 * p] = nx; nrm[3 * p + 1] = ny; nrm[3 * p + 2] = nz;
+  bid[p] = curBld;
+  upv[p] = UPZONE[curBld];
+  p++;
+}
+
+// walls: columns from sea level up to (base + h) — bases from the DEM
+{
+  let ring = 0;
+  for (let b = 0; b < P.meta.nBld; b++) {
+    const nr = bRings[b];
+    curBld = b;
+    let h = bHeights[b]; if (!(h > 0)) h = 4.0;
+    const y0 = COL_BOTTOM, y1 = bBase[b] + h;
+    const base = rampColor(h);
+    const ZP = zoneRGB(b);
+    for (let rr = ring; rr < ring + nr; rr++) {
+      const s = B.off[rr], e = B.off[rr + 1], n = e - s;
+      for (let k = 0; k < n; k++) {
+        const i0 = s + k, i1 = s + ((k + 1) % n);
+        const dx = B.xy[2 * i1] - B.xy[2 * i0], dy = B.xy[2 * i1 + 1] - B.xy[2 * i0 + 1];
+        const len = Math.hypot(dx, dy); if (len === 0) continue;
+        const nx2 = dy / len, ny2 = -dx / len;
+        const lam = 0.42 + 0.58 * Math.max(0, nx2 * SX + ny2 * SY);
+        const r8 = Math.min(255, base[0] * lam) | 0,
+              g8 = Math.min(255, base[1] * lam) | 0,
+              b8 = Math.min(255, base[2] * lam) | 0;
+        const zr = Math.min(255, ZP[0] * lam) | 0,
+              zg = Math.min(255, ZP[1] * lam) | 0,
+              zb = Math.min(255, ZP[2] * lam) | 0;
+        const NX = (nx2 * 127) | 0, NZ = (-ny2 * 127) | 0;
+        const ax = wx(i0), az = wz(i0), bx = wx(i1), bz = wz(i1);
+        push(ax, y0, az, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+        push(bx, y0, bz, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+        push(bx, y1, bz, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+        push(ax, y0, az, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+        push(bx, y1, bz, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+        push(ax, y1, az, r8, g8, b8, NX, 0, NZ, zr, zg, zb);
+      }
+    }
+    ring += nr;
+  }
+}
+
+// roofs at base + h
+for (const pt of polyTris) {
+  curBld = pt.bld;
+  let h = bHeights[pt.bld]; if (!(h > 0)) h = 4.0;
+  const y1 = bBase[pt.bld] + h;
+  const base = rampColor(h);
+  const ZP = zoneRGB(pt.bld);
+  const r8 = Math.min(255, base[0] * 1.15) | 0,
+        g8 = Math.min(255, base[1] * 1.15) | 0,
+        b8 = Math.min(255, base[2] * 1.15) | 0;
+  const zr = Math.min(255, ZP[0] * 1.15) | 0,
+        zg = Math.min(255, ZP[1] * 1.15) | 0,
+        zb = Math.min(255, ZP[2] * 1.15) | 0;
+  const f = pt.flat, T = pt.tris;
+  for (let t = 0; t < T.length; t += 3) {
+    let a = T[t], b = T[t + 1], c = T[t + 2];
+    const ux = f[2 * b] - f[2 * a], uz = f[2 * b + 1] - f[2 * a + 1];
+    const vx = f[2 * c] - f[2 * a], vz = f[2 * c + 1] - f[2 * a + 1];
+    if (uz * vx - ux * vz < 0) { const tmp = b; b = c; c = tmp; }
+    push(f[2 * a], y1, f[2 * a + 1], r8, g8, b8, 0, 127, 0, zr, zg, zb);
+    push(f[2 * b], y1, f[2 * b + 1], r8, g8, b8, 0, 127, 0, zr, zg, zb);
+    push(f[2 * c], y1, f[2 * c + 1], r8, g8, b8, 0, 127, 0, zr, zg, zb);
+  }
+}
+
+// ---------- roads: local streets as 1px lines, majors as width ribbons ----------
+// tier 0 -> LineSegments; tier 1 (secondary/tertiary) -> 10 m ribbon;
+// tier 2 (motorway/trunk/primary) -> 22 m ribbon, brighter
+const HALF_W = [0, 5, 11];
+const GLOW   = [0, 1.0, 1.45];
+let segV = 0, ribSeg = 0, totalSeg = 0;
+for (let r = 0; r < rLens.length; r++) {
+  const n = rLens[r] - 1;
+  totalSeg += n;
+  if (rTier[r] === 0) segV += n * 2; else ribSeg += n;
+}
+const rpos = new Float32Array(segV * 3);
+const bpos = new Float32Array(ribSeg * 6 * 3);   // 2 tris per segment
+const bglow = new Float32Array(ribSeg * 6);
+{
+  let q = 0, k = 0, gi = 0;
+  for (let r = 0; r < rLens.length; r++) {
+    const tier = rTier[r];
+    for (let v = R.off[r]; v < R.off[r + 1] - 1; v++) {
+      const ax = (R.xy[2 * v] - cx) / SCALE,      az = -(R.xy[2 * v + 1] - cy) / SCALE;
+      const bx = (R.xy[2 * v + 2] - cx) / SCALE,  bz = -(R.xy[2 * v + 3] - cy) / SCALE;
+      const ay = rElev[v] / SCALE + 0.6,          by = rElev[v + 1] / SCALE + 0.6;
+      if (tier === 0) {
+        rpos[q++] = ax; rpos[q++] = ay; rpos[q++] = az;
+        rpos[q++] = bx; rpos[q++] = by; rpos[q++] = bz;
+      } else {
+        const dx = bx - ax, dz = bz - az;
+        const len = Math.hypot(dx, dz) || 1;
+        const px = -dz / len * HALF_W[tier], pz = dx / len * HALF_W[tier];
+        // quad corners: a-, a+, b-, b+
+        const g = GLOW[tier];
+        bpos[k++] = ax - px; bpos[k++] = ay; bpos[k++] = az - pz;
+        bpos[k++] = bx - px; bpos[k++] = by; bpos[k++] = bz - pz;
+        bpos[k++] = bx + px; bpos[k++] = by; bpos[k++] = bz + pz;
+        bpos[k++] = ax - px; bpos[k++] = ay; bpos[k++] = az - pz;
+        bpos[k++] = bx + px; bpos[k++] = by; bpos[k++] = bz + pz;
+        bpos[k++] = ax + px; bpos[k++] = ay; bpos[k++] = az + pz;
+        for (let j = 0; j < 6; j++) bglow[gi++] = g;
+      }
+    }
+  }
+}
+
+// ---------- terrain mesh from the DEM grid ----------
+const TNX = P.meta.tNx, TNY = P.meta.tNy, TSTEP = P.meta.tStep;
+const tpos = new Float32Array(TNX * TNY * 3);
+const tcol = new Uint8Array(TNX * TNY * 3);
+const tsea = tMask;                         // 1 = water vertex (animated in shader)
+for (let r = 0; r < TNY; r++) {
+  for (let c = 0; c < TNX; c++) {
+    const i = r * TNX + c;
+    const qx = P.meta.tX0 + c * TSTEP;      // decimeters rel origin
+    const qy = P.meta.tY1 - r * TSTEP;      // row 0 = north
+    const e = tElev[i] / SCALE;
+    tpos[3 * i]     = (qx - cx) / SCALE;
+    tpos[3 * i + 1] = e - 0.6;
+    tpos[3 * i + 2] = -(qy - cy) / SCALE;
+    if (tMask[i] === 1) {
+      // sea: deep petrol blue #0e3552 (animated in the terrain shader)
+      tcol[3 * i]     = 14;
+      tcol[3 * i + 1] = 53;
+      tcol[3 * i + 2] = 82;
+    } else {
+      // land elevation ramp: near-black #061708 -> neon matrix green #2de67d at 200 m
+      // (peaks push past the bloom threshold, so the volcanic cones softly glow;
+      //  park cells get an emerald lift in the fragment shader on top of this)
+      const t = Math.min(1, e / 200);
+      tcol[3 * i]     = 6  + t * 39;
+      tcol[3 * i + 1] = 23 + t * 207;
+      tcol[3 * i + 2] = 8  + t * 117;
+    }
+  }
+}
+const tidx = new Uint32Array((TNX - 1) * (TNY - 1) * 6);
+{
+  let k = 0;
+  for (let r = 0; r < TNY - 1; r++) {
+    for (let c = 0; c < TNX - 1; c++) {
+      const a = r * TNX + c, b = a + 1, d = a + TNX, e = d + 1;
+      tidx[k++] = a; tidx[k++] = d; tidx[k++] = b;   // wound to face +Y
+      tidx[k++] = b; tidx[k++] = d; tidx[k++] = e;
+    }
+  }
+}
+
+// ---------- three.js scene ----------
+// preserveDrawingBuffer guarantees the tour recorder always reads a complete
+// frame (without it, drawImage can intermittently grab a cleared buffer)
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance",
+  preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x07090c, 1);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07090c, 7000, 17000);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 2, 60000);
+// from the south-west, looking over the city toward the north-east horizon —
+// where Matariki rises before dawn and the winter sun follows it up
+camera.position.set(-3000, 2200, 3300);
+camera.lookAt(0, 0, 0);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 60;
+controls.maxDistance = 15000;
+
+const uniforms = {
+  uTime:  { value: 0 },
+  uScan:  { value: 1 },
+  uPulse: { value: 1 },
+  uCam:   { value: new THREE.Vector3() },
+  uNight: { value: 1 },                               // 1 = full dark, 0 = daylight
+  uDay:   { value: 0 },                               // daylight lift on solid surfaces
+  uFog:   { value: new THREE.Color(0x07090c) },       // distance-fade tint tracks the sky
+  uHover: { value: -1 },                              // hovered building index (-1 none)
+  uTsu:   { value: 0 },                               // tsunami evacuation zone overlay
+  uFogN:  { value: 7000 },                            // distance-fade start — adaptive,
+  uFogD:  { value: 10000 },                           // recedes as the camera pulls back
+  uUpzone:{ value: 0 },                               // upzoning highlight mode
+  uDim:   { value: 0 },                               // base-city dim while a layer flares
+  uZoneV: { value: 0 },                               // zone-colour view (resists uDim)
+  uZSel:  { value: -1 },                              // isolated zone code (legend click)
+  uPop:   { value: 0 },                               // population-density overlay
+  uPopMax:{ value: 1 },                               // brightest cell (ramp top)
+  uPopTex:{ value: null },                            // 250 m grid as a data texture
+  uPopPlace: { value: new THREE.Vector4(0, 0, 1, 1) },// scene-space origin + size
+};
+
+// buildings
+const bGeo = new THREE.BufferGeometry();
+const colH = new THREE.BufferAttribute(col, 3, true);   // height-ramp colors
+const colZ = new THREE.BufferAttribute(zcol, 3, true);  // zoning colors
+bGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+bGeo.setAttribute("color",    colH);
+bGeo.setAttribute("normal",   new THREE.BufferAttribute(nrm, 3, true));
+bGeo.setAttribute("aId",      new THREE.BufferAttribute(bid, 1));
+bGeo.setAttribute("aUp",      new THREE.BufferAttribute(upv, 1, true));
+{ // per-vertex raw zone code, so a legend click can isolate one zone type
+  const za = new Float32Array(bid.length);
+  for (let i = 0; i < bid.length; i++) za[i] = bZoneCode[bid[i]];
+  bGeo.setAttribute("aZone", new THREE.BufferAttribute(za, 1));
+}
+// one anchor vertex per building (first seen) — used to look a building's
+// 250 m population cell up for the hover tooltip
+const bAnchor = new Float32Array(P.meta.nBld * 2);
+{
+  const seen = new Uint8Array(P.meta.nBld);
+  for (let i = 0; i < bid.length; i++) {
+    const b = bid[i];
+    if (!seen[b]) { seen[b] = 1; bAnchor[2 * b] = pos[3 * i]; bAnchor[2 * b + 1] = pos[3 * i + 2]; }
+  }
+}
+bGeo.computeBoundingSphere();
+
+const bMat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: true,
+  vertexShader: `
+    attribute float aId; attribute float aUp; attribute float aZone;
+    varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vId; varying float vUp; varying float vZone;
+    void main() {
+      vC = color; vN = normal; vId = aId; vUp = aUp; vZone = aZone;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uScan, uPulse, uDay, uHover, uUpzone, uDim, uZoneV, uZSel, uFogN, uFogD; uniform vec3 uCam, uFog;
+    varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vId; varying float vUp; varying float vZone;
+    void main() {
+      vec3 N = normalize(vN);
+      vec3 col = vC;
+      float wall = step(abs(N.y), 0.6);
+      float fl = fract(vW.y / 3.0);
+      float band = smoothstep(0.55, 0.35, fl) * smoothstep(0.05, 0.25, fl);
+      col += uScan * wall * band * vec3(0.10, 0.22, 0.30);
+      float fr = pow(1.0 - abs(dot(N, normalize(uCam - vW))), 2.6);
+      col += fr * vec3(0.18, 0.55, 0.70) * 0.9;
+      float d = length(vW.xz);
+      float ph = mod(d - uTime * 220.0, 2800.0);
+      float w = exp(-abs(ph - 200.0) / 110.0);
+      col += uPulse * w * mix(vec3(0.15, 0.5, 0.6), vec3(0.65, 0.12, 0.45), 0.5 + 0.5 * sin(uTime * 0.7)) * 0.5;
+      col = col * (1.0 + uDay * 0.62) + uDay * vec3(0.055, 0.07, 0.095);
+      // upzoning mode: intensification-zone buildings glow violet, rest dims
+      if (uUpzone > 0.5)
+        col = mix(col * 0.20,
+                  col * 0.45 + vec3(0.42, 0.22, 0.80) * (0.75 + 0.25 * sin(uTime * 2.2)),
+                  vUp);
+      // legend-click isolation: the selected zone type keeps its colour and
+      // breathes gently; every other building falls back to a dark shell
+      if (uZSel >= 0.0)
+        col = mix(col * 0.16,
+                  col * (1.05 + 0.15 * sin(uTime * 2.2)),
+                  step(abs(vZone - uZSel), 0.5));
+      // hovered building: breathing cyan lift, hot enough to bloom
+      if (abs(vId - uHover) < 0.5)
+        col += (0.55 + 0.30 * sin(uTime * 5.0)) * vec3(0.20, 0.42, 0.55);
+      // thematic states resist the base dim: zone-colour view, highlighted
+      // upzone stock and the hovered building stay readable while the rest
+      // of the city drops back
+      float hold = max(max(uZoneV * 0.55, uUpzone * vUp * 0.75),
+                       (abs(vId - uHover) < 0.5 ? 0.8 : 0.0));
+      col *= 1.0 - uDim * (1.0 - hold);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      col = mix(col, uFog, f);
+      gl_FragColor = vec4(col, 0.93);
+    }`,
+});
+scene.add(new THREE.Mesh(bGeo, bMat));
+
+// roads
+const rGeo = new THREE.BufferGeometry();
+rGeo.setAttribute("position", new THREE.BufferAttribute(rpos, 3));
+rGeo.computeBoundingSphere();
+const rMat = new THREE.ShaderMaterial({
+  uniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vW;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uPulse, uDim, uFogN, uFogD; uniform vec3 uCam;
+    varying vec3 vW;
+    void main() {
+      float d = length(vW.xz);
+      float ph = mod(d - uTime * 220.0, 2800.0);
+      float w = exp(-abs(ph - 200.0) / 110.0);
+      vec3 col = vec3(1.0, 0.1765, 0.5843) * (0.55 + uPulse * 0.85 * w) * pow(1.0 - uDim, 2.2);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(col * (1.0 - f), 0.85);
+    }`,
+});
+scene.add(new THREE.LineSegments(rGeo, rMat));
+
+// major/arterial roads as glow ribbons (real world width, draped on terrain)
+const ribGeo = new THREE.BufferGeometry();
+ribGeo.setAttribute("position", new THREE.BufferAttribute(bpos, 3));
+ribGeo.setAttribute("aGlow",    new THREE.BufferAttribute(bglow, 1));
+ribGeo.computeBoundingSphere();
+const ribMat = new THREE.ShaderMaterial({
+  uniforms,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute float aGlow;
+    varying vec3 vW; varying float vG;
+    void main() {
+      vG = aGlow;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uPulse, uDim, uFogN, uFogD; uniform vec3 uCam;
+    varying vec3 vW; varying float vG;
+    void main() {
+      float d = length(vW.xz);
+      float ph = mod(d - uTime * 220.0, 2800.0);
+      float w = exp(-abs(ph - 200.0) / 110.0);
+      vec3 col = vec3(1.0, 0.1765, 0.5843) * (0.40 + uPulse * 0.85 * w) * vG * pow(1.0 - uDim, 2.2);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(col * (1.0 - f), 0.85);
+    }`,
+});
+scene.add(new THREE.Mesh(ribGeo, ribMat));
+
+// shared glow-sprite shaders (boats, ferries, trees, substations)
+const boatVertex = `
+    attribute float aPhase; attribute float aSize;
+    varying float vP; varying vec3 vW;
+    void main() {
+      vP = aPhase;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      vec4 mv = viewMatrix * wp;
+      gl_PointSize = aSize * clamp(1600.0 / -mv.z, 0.6, 3.5);
+      gl_Position = projectionMatrix * mv;
+    }`;
+const boatFragment = (tint, bob) => `
+    precision highp float;
+    uniform float uTime, uDim, uFogN, uFogD; uniform vec3 uCam;
+    varying float vP; varying vec3 vW;
+    void main() {
+      float a = 1.0 - smoothstep(0.2, 0.5, length(gl_PointCoord - 0.5));
+      float bob = ${bob};
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(${tint} * bob * (1.0 - f) * (1.0 - uDim), a * 0.9);
+    }`;
+
+// ---------- power grid: overhead amber lines + substation/transformer glow ----------
+const PW = reconstruct(pwLens, pwStarts, pwDeltas);
+let pwSegs = 0;
+for (let r = 0; r < pwLens.length; r++) pwSegs += pwLens[r] - 1;
+const pwPos = new Float32Array(pwSegs * 6);
+{
+  let q = 0;
+  for (let r = 0; r < pwLens.length; r++) {
+    for (let v = PW.off[r]; v < PW.off[r + 1] - 1; v++) {
+      pwPos[q++] = (PW.xy[2 * v] - cx) / SCALE;
+      pwPos[q++] = pwElev[v] / SCALE + 9;          // overhead lines
+      pwPos[q++] = -(PW.xy[2 * v + 1] - cy) / SCALE;
+      pwPos[q++] = (PW.xy[2 * v + 2] - cx) / SCALE;
+      pwPos[q++] = pwElev[v + 1] / SCALE + 9;
+      pwPos[q++] = -(PW.xy[2 * v + 3] - cy) / SCALE;
+    }
+  }
+}
+const powerGroup = new THREE.Group();
+const pwGeo = new THREE.BufferGeometry();
+pwGeo.setAttribute("position", new THREE.BufferAttribute(pwPos, 3));
+pwGeo.computeBoundingSphere();
+powerGroup.add(new THREE.LineSegments(pwGeo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vW;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uFogN, uFogD, uDim; uniform vec3 uCam;
+    varying vec3 vW;
+    void main() {
+      // faint hum travelling along the wires; pops when the base map dims
+      float hum = 0.55 + 0.18 * sin(uTime * 2.2 + (vW.x + vW.z) * 0.02);
+      vec3 col = vec3(1.0, 0.72, 0.28) * hum * (1.0 + uDim * 0.9);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(col * (1.0 - f), 0.8);
+    }`,
+})));
+{
+  const n = pwPtE.length;
+  const pp = new Float32Array(n * 3), ph = new Float32Array(n), ps = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    pp[3 * k]     = (pwPtXY[2 * k] - cx) / SCALE;
+    pp[3 * k + 1] = pwPtE[k] / SCALE + 4;
+    pp[3 * k + 2] = -(pwPtXY[2 * k + 1] - cy) / SCALE;
+    ph[k] = Math.random() * 6.283;
+    ps[k] = pwPtT[k] ? 7.0 : 3.0;                 // substations vs transformers
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pp, 3));
+  g.setAttribute("aPhase",   new THREE.BufferAttribute(ph, 1));
+  g.setAttribute("aSize",    new THREE.BufferAttribute(ps, 1));
+  g.computeBoundingSphere();
+  powerGroup.add(new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: boatVertex,
+    // substations belong to the power layer, so they pop (not dim) with uDim
+    fragmentShader: boatFragment("vec3(1.0, 0.75, 0.30)", "0.72 + 0.28 * sin(uTime * 1.9 + vP)")
+      .replace("(1.0 - uDim)", "(1.0 + uDim * 0.9)"),
+  })));
+}
+scene.add(powerGroup);
+
+// ---------- water: streams, drains & pipelines as cyan flow lines ----------
+const WA = reconstruct(waLens, waStarts, waDeltas);
+let waSegs = 0;
+for (let r = 0; r < waLens.length; r++) waSegs += waLens[r] - 1;
+const waPos = new Float32Array(waSegs * 6);
+{
+  let q = 0;
+  for (let r = 0; r < waLens.length; r++) {
+    for (let v = WA.off[r]; v < WA.off[r + 1] - 1; v++) {
+      waPos[q++] = (WA.xy[2 * v] - cx) / SCALE;
+      waPos[q++] = waElev[v] / SCALE + 0.4;
+      waPos[q++] = -(WA.xy[2 * v + 1] - cy) / SCALE;
+      waPos[q++] = (WA.xy[2 * v + 2] - cx) / SCALE;
+      waPos[q++] = waElev[v + 1] / SCALE + 0.4;
+      waPos[q++] = -(WA.xy[2 * v + 3] - cy) / SCALE;
+    }
+  }
+}
+const waGeo = new THREE.BufferGeometry();
+waGeo.setAttribute("position", new THREE.BufferAttribute(waPos, 3));
+waGeo.computeBoundingSphere();
+const waterLines = new THREE.LineSegments(waGeo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vW;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uFogN, uFogD, uDim; uniform vec3 uCam;
+    varying vec3 vW;
+    void main() {
+      // slow flow shimmer along the channels; pops when the base map dims
+      float flow = 0.38 + 0.22 * sin(uTime * 1.4 - (vW.x - vW.z) * 0.015);
+      vec3 col = vec3(0.20, 0.75, 1.0) * flow * (1.0 + uDim * 0.9);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(col * (1.0 - f), 0.55);
+    }`,
+}));
+scene.add(waterLines);
+
+// ---------- transit layers: rail, ferry routes, cycleways ----------
+// segment builder with a cumulative-distance attribute (for dashes)
+function transitSegments(lens, starts, deltas, elev, lift, flatY) {
+  const rec = reconstruct(lens, starts, deltas);
+  let segs = 0;
+  for (let r = 0; r < lens.length; r++) segs += Math.max(0, lens[r] - 1);
+  const sp = new Float32Array(segs * 6), sd = new Float32Array(segs * 2);
+  let q = 0, di = 0;
+  for (let r = 0; r < lens.length; r++) {
+    let L = 0;
+    for (let v = rec.off[r]; v < rec.off[r + 1] - 1; v++) {
+      const ax = (rec.xy[2 * v] - cx) / SCALE,     az = -(rec.xy[2 * v + 1] - cy) / SCALE;
+      const bx = (rec.xy[2 * v + 2] - cx) / SCALE, bz = -(rec.xy[2 * v + 3] - cy) / SCALE;
+      sp[q++] = ax; sp[q++] = flatY !== undefined ? flatY : elev[v] / SCALE + lift;     sp[q++] = az;
+      sp[q++] = bx; sp[q++] = flatY !== undefined ? flatY : elev[v + 1] / SCALE + lift; sp[q++] = bz;
+      sd[di++] = L; L += Math.hypot(bx - ax, bz - az); sd[di++] = L;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  g.setAttribute("aDist",    new THREE.BufferAttribute(sd, 1));
+  g.computeBoundingSphere();
+  return { geo: g, rec };
+}
+const flashMats = [];   // transit materials; uBoost > 1 flares a layer briefly
+const transitLineMat = (tint, body, alpha = 0.8) => {
+  const m = new THREE.ShaderMaterial({
+    // spread shares the global uniform objects; uBoost stays per-material
+    uniforms: Object.assign({}, uniforms, { uBoost: { value: 1 } }),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+    attribute float aDist;
+    varying vec3 vW; varying float vD;
+    void main() {
+      vD = aDist;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+    fragmentShader: `
+    precision highp float;
+    uniform float uTime, uFogN, uFogD, uBoost, uDim; uniform vec3 uCam;
+    varying vec3 vW; varying float vD;
+    void main() {
+      ${body}
+      // overlays run counter to the base map: as uDim darkens the city they
+      // brighten, lift toward a hotter tone and shed haze so they carry the
+      // frame; at uDim = 0 this reduces to the palette tuned for the full city
+      br *= uBoost * (1.0 + uDim * 1.1);
+      float dc = length(uCam - vW);
+      float f = (1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7))) * (1.0 - 0.45 * uDim);
+      vec3 tone = mix(${tint}, min(${tint} * 1.25 + vec3(0.10), vec3(1.0)), uDim * 0.55);
+      gl_FragColor = vec4(tone * br * (1.0 - f), ${alpha.toFixed(3)});
+    }`,
+  });
+  flashMats.push(m);
+  return m;
+};
+// flare every transit material inside an object when its layer switches on
+function flashLayer(obj) {
+  obj.traverse(o => {
+    if (o.material && o.material.uniforms && o.material.uniforms.uBoost)
+      o.material.uniforms.uBoost.value = 2.6;
+  });
+}
+const railBuilt = transitSegments(rlLens, rlStarts, rlDeltas, rlElev, 1.6);
+const railLines = new THREE.LineSegments(railBuilt.geo, transitLineMat(
+  "vec3(0.72, 0.58, 0.98)",
+  "float br = 0.85 + 0.28 * sin(uTime * 1.1 + vD * 0.01);"));
+const ferryBuilt = transitSegments(feLens, feStarts, feDeltas, feElev, 2.2);
+const ferryRouteLines = new THREE.LineSegments(ferryBuilt.geo, transitLineMat(
+  "vec3(0.35, 0.85, 1.0)",
+  "float br = (0.4 + 0.75 * step(0.5, fract(vD / 160.0 - uTime * 0.06)));"));
+const cycleBuilt = transitSegments(cyLens, cyStarts, cyDeltas, cyElev, 1.2);
+const cycleLines = new THREE.LineSegments(cycleBuilt.geo, transitLineMat(
+  "vec3(0.35, 0.9, 0.45)",
+  "float br = 0.7;"));
+cycleLines.visible = false;
+scene.add(ferryRouteLines, cycleLines);
+
+// City Rail Link: the tunnels run UNDER the isthmus, so the alignment is
+// drawn at constant depth (not draped over the hills) as an x-ray visible
+// through the terrain, bright pulses travelling the line, with beacon
+// shafts at the four stations
+const crlGroup = new THREE.Group();
+{
+  const built = transitSegments(crLens, crStarts, crDeltas, crElev, 0, 3);
+  const tubeMat = transitLineMat(
+    "vec3(0.92, 0.80, 1.0)",
+    "float br = 0.45 + 0.9 * pow(0.5 + 0.5 * sin(vD * 0.045 - uTime * 5.0), 4.0);");
+  tubeMat.depthTest = false;                 // x-ray through the ridge above it
+  const tube = new THREE.LineSegments(built.geo, tubeMat);
+  tube.renderOrder = 2;
+  crlGroup.add(tube);
+  const st = P.meta.crlStations || [];
+  const bp = new Float32Array(st.length * 6);
+  st.forEach((s, i) => {
+    const x = (s[0] - cx) / SCALE, z = -(s[1] - cy) / SCALE, y = s[2] / SCALE;
+    bp.set([x, y, z, x, y + 240, z], i * 6);
+  });
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute("position", new THREE.BufferAttribute(bp, 3));
+  bg.setAttribute("aDist",    new THREE.BufferAttribute(new Float32Array(st.length * 2), 1));
+  crlGroup.add(new THREE.LineSegments(bg, transitLineMat(
+    "vec3(0.92, 0.80, 1.0)",
+    "float br = 0.55 + 0.25 * sin(uTime * 2.6);", 0.6)));
+}
+scene.add(crlGroup);
+
+// bus-route network: one faint additive line per (route, street) — corridors
+// carrying many routes stack up and glow, a frequency map with no styling
+const busBuilt = transitSegments(buLens, buStarts, buDeltas, buElev, 1.0);
+const busLines = new THREE.LineSegments(busBuilt.geo, transitLineMat(
+  "vec3(1.0, 0.42, 0.30)", "float br = 1.0;", 0.085));
+scene.add(busLines);
+
+// school bus routes (separate AT dataset): school-bus yellow, marching dashes
+// so they read as timed services rather than the all-day coral network
+const schoolBuilt = transitSegments(sbLens, sbStarts, sbDeltas, sbElev, 1.4);
+const schoolLines = new THREE.LineSegments(schoolBuilt.geo, transitLineMat(
+  "vec3(1.0, 0.80, 0.20)",
+  "float br = 0.35 + 0.65 * step(0.5, fract(vD / 90.0 - uTime * 0.08));", 0.35));
+scene.add(schoolLines);
+
+// wastewater mains (Watercare): buried network drawn as a dim copper x-ray,
+// a slow flow shimmer travelling down-network
+const wasteBuilt = transitSegments(wwLens, wwStarts, wwDeltas, wwElev, 0.7);
+const wasteLines = new THREE.LineSegments(wasteBuilt.geo, transitLineMat(
+  "vec3(0.82, 0.48, 0.16)",
+  "float br = 0.5 + 0.2 * sin(vD * 0.03 - uTime * 1.2);", 0.55));
+wasteLines.visible = false;
+scene.add(wasteLines);
+
+// ---------- animated traffic: headlights on the arterials, trains on rail ----------
+function makeRoutes(rec, elev, nLines, lift, minLen, pred) {
+  const routes = [];
+  for (let r = 0; r < nLines; r++) {
+    if (pred && !pred(r)) continue;
+    const s = rec.off[r], e = rec.off[r + 1];
+    if (e - s < 2) continue;
+    const pts = new Float32Array((e - s) * 3), cum = new Float32Array(e - s);
+    let L = 0;
+    for (let v = s; v < e; v++) {
+      const i = v - s;
+      pts[3 * i]     = (rec.xy[2 * v] - cx) / SCALE;
+      pts[3 * i + 1] = elev[v] / SCALE + lift;
+      pts[3 * i + 2] = -(rec.xy[2 * v + 1] - cy) / SCALE;
+      if (i) L += Math.hypot(pts[3 * i] - pts[3 * i - 3], pts[3 * i + 2] - pts[3 * i - 1]);
+      cum[i] = L;
+    }
+    if (L >= minLen) routes.push({ pts, cum, L });
+  }
+  return routes;
+}
+const vehMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute float aSize; attribute vec3 aCol;
+    varying vec3 vC; varying vec3 vW;
+    void main() {
+      vC = aCol;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      vec4 mv = viewMatrix * wp;
+      gl_PointSize = aSize * clamp(1600.0 / -mv.z, 0.5, 3.0);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uFogN, uFogD, uDim; uniform vec3 uCam;
+    varying vec3 vC; varying vec3 vW;
+    void main() {
+      float a = 1.0 - smoothstep(0.18, 0.5, length(gl_PointCoord - 0.5));
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      gl_FragColor = vec4(vC * (1.0 - f) * pow(1.0 - uDim, 1.6), a * 0.95);
+    }`,
+});
+// stop & station points belong to toggled layers, so unlike the vehicle
+// fleet they brighten (not dim) when the base map is dimmed
+const stopPtsMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: vehMat.vertexShader,
+  fragmentShader: vehMat.fragmentShader.replace(
+    "pow(1.0 - uDim, 1.6)", "(1.0 + uDim * 0.9)"),
+});
+function spawnFleet(routes, spacing, sMin, sMax, size, palette, chain) {
+  const veh = [];
+  for (const rt of routes) {
+    const n = Math.max(1, Math.round(rt.L / spacing));
+    for (let i = 0; i < n; i++) {
+      const speed = sMin + Math.random() * (sMax - sMin);
+      const col = palette[(Math.random() * palette.length) | 0];
+      const base = Math.random() * rt.L, dir = Math.random() < 0.5 ? 1 : -1;
+      for (let c = 0; c < (chain || 1); c++)
+        veh.push({ rt, off: base - c * 34, speed, dir, col,
+                   size: c ? size * 0.8 : size });
+    }
+  }
+  const n = veh.length;
+  const vp = new Float32Array(n * 3), vs = new Float32Array(n), vc = new Float32Array(n * 3);
+  veh.forEach((v, i) => { vs[i] = v.size; vc.set(v.col, 3 * i); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(vp, 3));
+  g.setAttribute("aSize",    new THREE.BufferAttribute(vs, 1));
+  g.setAttribute("aCol",     new THREE.BufferAttribute(vc, 3));
+  const points = new THREE.Points(g, vehMat);
+  points.frustumCulled = false;
+  function update(t) {
+    for (let i = 0; i < n; i++) {
+      const v = veh[i], L = v.rt.L, cum = v.rt.cum, pts = v.rt.pts;
+      let d = (v.off + t * v.speed) % L;
+      if (d < 0) d += L;
+      if (v.dir < 0) d = L - d;
+      let lo = 0, hi = cum.length - 1;
+      while (lo + 1 < hi) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+      const tt = (d - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+      vp[3 * i]     = pts[3 * lo]     + (pts[3 * hi]     - pts[3 * lo])     * tt;
+      vp[3 * i + 1] = pts[3 * lo + 1] + (pts[3 * hi + 1] - pts[3 * lo + 1]) * tt;
+      vp[3 * i + 2] = pts[3 * lo + 2] + (pts[3 * hi + 2] - pts[3 * lo + 2]) * tt;
+    }
+    g.attributes.position.needsUpdate = true;
+  }
+  return { points, update, n };
+}
+const CAR_PAL = [[1, 0.95, 0.82], [1, 0.95, 0.82], [1, 0.78, 0.5],
+                 [0.85, 0.92, 1], [1, 0.32, 0.28]];
+const carsFast = spawnFleet(
+  makeRoutes(R, rElev, rLens.length, 2.4, 250, r => rTier[r] === 2),
+  240, 20, 30, 3.2, CAR_PAL);
+const carsSlow = spawnFleet(
+  makeRoutes(R, rElev, rLens.length, 2.2, 300, r => rTier[r] === 1),
+  420, 9, 15, 2.6, CAR_PAL);
+const trains = spawnFleet(
+  makeRoutes(railBuilt.rec, rlElev, rlLens.length, 2.6, 450, null),
+  1600, 16, 20, 6.5, [[0.8, 0.68, 1]], 3);
+const trafficGroup = new THREE.Group();
+trafficGroup.add(carsFast.points, carsSlow.points);
+scene.add(trafficGroup);
+const railGroup = new THREE.Group();
+railGroup.add(railLines, trains.points);
+scene.add(railGroup);
+
+// terrain: static land colors; animated water (ripples + glints + city pulse)
+const tGeo = new THREE.BufferGeometry();
+tGeo.setAttribute("position", new THREE.BufferAttribute(tpos, 3));
+tGeo.setAttribute("color",    new THREE.BufferAttribute(tcol, 3, true));
+tGeo.setAttribute("aSea",     new THREE.BufferAttribute(tMask, 1));  // 0 land, 1 sea, 2 park
+tGeo.setAttribute("aTsu",     new THREE.BufferAttribute(tTsu, 1));   // tsunami severity
+tGeo.setIndex(new THREE.BufferAttribute(tidx, 1));
+tGeo.computeVertexNormals();      // for hillshading — relief must read from afar
+tGeo.computeBoundingSphere();
+const tMat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexColors: true,
+  // nudge terrain back in depth so low rooftops on slopes don't z-fight it
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  extensions: { derivatives: true },      // fwidth for the contour lines
+  vertexShader: `
+    attribute float aSea; attribute float aTsu;
+    varying vec3 vW; varying vec3 vC; varying vec3 vN; varying float vS; varying float vT;
+    void main() {
+      vC = color; vS = aSea; vT = aTsu; vN = normal;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uPulse, uDay, uTsu, uDim, uPop, uPopMax, uFogN, uFogD; uniform vec3 uCam, uFog;
+    uniform sampler2D uPopTex; uniform vec4 uPopPlace;
+    varying vec3 vW; varying vec3 vC; varying vec3 vN; varying float vS; varying float vT;
+    void main() {
+      vec3 col = vC;
+      // cartographic hillshade (light from the north-west) + glowing contour
+      // lines every 20 m (brighter each 100 m) on land and parks, so the
+      // relief reads from any distance
+      if (vS < 0.5 || vS > 1.5) {
+        float hs = 0.55 + 0.60 * clamp(dot(normalize(vN),
+                     normalize(vec3(-0.5, 0.8, -0.45))), 0.0, 1.0);
+        col *= hs;
+        float e = vW.y + 0.6;
+        float w = fwidth(e) * 1.5 + 0.04;
+        float d20  = min(fract(e / 20.0),  1.0 - fract(e / 20.0))  * 20.0;
+        float d100 = min(fract(e / 100.0), 1.0 - fract(e / 100.0)) * 100.0;
+        col += (1.0 - smoothstep(0.0, w, d20))        * vec3(0.05, 0.20, 0.14);
+        col += (1.0 - smoothstep(0.0, w * 1.4, d100)) * vec3(0.07, 0.26, 0.18);
+      }
+      float d = length(vW.xz);
+      float ph = mod(d - uTime * 220.0, 2800.0);
+      float w = exp(-abs(ph - 200.0) / 110.0);
+      if (vS > 1.5) {
+        // parkland: emerald lift over the land ramp, breathing with the pulse
+        col = col * 0.55 + vec3(0.075, 0.42, 0.20);
+        col += uPulse * w * vec3(0.06, 0.30, 0.13) * 0.4;
+      } else if (vS > 0.5) {
+        // two slow interference swells
+        float r1 = sin(vW.x * 0.043 + uTime * 0.8) * sin(vW.z * 0.031 - uTime * 0.6);
+        float r2 = sin(vW.x * 0.011 - uTime * 0.35) * sin(vW.z * 0.017 + uTime * 0.5);
+        col += (0.5 + 0.5 * r1) * vec3(0.015, 0.05, 0.075)
+             + (0.5 + 0.5 * r2) * vec3(0.01, 0.035, 0.06);
+        // sparse moving glints
+        float glint = pow(max(0.0, sin(vW.x * 0.21 + uTime * 1.7) * sin(vW.z * 0.23 - uTime * 1.3)), 8.0);
+        col += glint * vec3(0.05, 0.18, 0.22);
+        // the city pulse washes across the water too
+        col += uPulse * w * vec3(0.08, 0.38, 0.48) * 0.45;
+      }
+      if (uTsu > 0.5 && vT > 0.5) {
+        // tsunami evacuation severity wash, breathing slowly
+        vec3 zc = vT > 2.5 ? vec3(0.95, 0.18, 0.22)
+                : vT > 1.5 ? vec3(0.95, 0.52, 0.12)
+                           : vec3(0.92, 0.78, 0.18);
+        col = mix(col, zc * 0.5 * (0.8 + 0.2 * sin(uTime * 1.6)), 0.62);
+      }
+      // population density: Stats NZ 250 m ERP cells as a heat wash on land,
+      // cool blue for sparse cells rising to hot pink at the busiest
+      float popV = 0.0;
+      if (uPop > 0.5 && (vS < 0.5 || vS > 1.5)) {
+        vec2 pv = (vW.xz - uPopPlace.xy) / uPopPlace.zw;
+        if (all(greaterThanEqual(pv, vec2(0.0))) && all(lessThan(pv, vec2(1.0))))
+          popV = texture2D(uPopTex, pv).r;
+        if (popV > 0.5) {
+          float t = sqrt(clamp(popV / uPopMax, 0.0, 1.0));
+          vec3 pc = mix(vec3(0.07, 0.22, 0.48), vec3(1.0, 0.28, 0.60), t);
+          col = mix(col, pc * (0.85 + 0.15 * sin(uTime * 1.3)), 0.60);
+        }
+      }
+      col = col * (1.0 + uDay * 0.55) + uDay * vec3(0.045, 0.055, 0.075);
+      // thematic washes (evacuation zones, population) largely hold their
+      // tone while the rest of the terrain takes the base dim
+      float layOn = max((uTsu > 0.5 && vT > 0.5) ? 1.0 : 0.0,
+                        popV > 0.5 ? 1.0 : 0.0);
+      col *= 1.0 - uDim * (1.0 - 0.75 * layOn);
+      float dc = length(uCam - vW);
+      float f = 1.0 - exp(-pow(max(dc - uFogN, 0.0) / uFogD, 1.7));
+      col = mix(col, uFog, f);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+scene.add(new THREE.Mesh(tGeo, tMat));
+
+// ---------- population grid (Stats NZ 250 m ERP) — optional layer ----------
+// packed only when the datafinder export is present; the checkbox row hides
+// itself when the payload has no grid
+const popPM = P.meta.pop || null;
+let popArr = null;
+if (popPM) {
+  popArr = new Uint16Array(bytes(P.tPop).buffer);
+  const pf = new Float32Array(popArr.length);
+  for (let i = 0; i < popArr.length; i++) pf[i] = popArr[i];
+  const ptex = new THREE.DataTexture(pf, popPM.nx, popPM.ny,
+                                     THREE.RedFormat, THREE.FloatType);
+  ptex.needsUpdate = true;                    // NearestFilter by default
+  uniforms.uPopTex.value = ptex;
+  uniforms.uPopMax.value = popPM.max || 1;
+  uniforms.uPopPlace.value.set(
+    (popPM.x0 - cx) / SCALE, -(popPM.y1 - cy) / SCALE,
+    popPM.nx * popPM.step / SCALE, popPM.ny * popPM.step / SCALE);
+} else {
+  document.getElementById("popRow").style.display = "none";
+}
+function popAt(x, z) {                        // scene coords -> people per cell
+  if (!popArr) return 0;
+  const p = uniforms.uPopPlace.value, cs = popPM.step / SCALE;
+  const ci = Math.floor((x - p.x) / cs), ri = Math.floor((z - p.y) / cs);
+  if (ci < 0 || ri < 0 || ci >= popPM.nx || ri >= popPM.ny) return 0;
+  return popArr[ri * popPM.nx + ci];
+}
+
+// glowing frame marking the geographic extent of the packed data
+const extentGroup = new THREE.Group();
+{
+  const x0 = (P.meta.tX0 - cx) / SCALE,
+        x1 = (P.meta.tX0 + (TNX - 1) * TSTEP - cx) / SCALE;
+  const z0 = -(P.meta.tY1 - cy) / SCALE,
+        z1 = -(P.meta.tY1 - (TNY - 1) * TSTEP - cy) / SCALE;
+  const y = 10;
+  const exMat = new THREE.LineBasicMaterial({ color: 0x2ea8c8, transparent: true,
+    opacity: 0.45, fog: false, blending: THREE.AdditiveBlending, depthWrite: false });
+  const loop = new THREE.BufferGeometry();
+  loop.setAttribute("position", new THREE.BufferAttribute(
+    new Float32Array([x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1]), 3));
+  extentGroup.add(new THREE.LineLoop(loop, exMat));
+  const posts = [];
+  for (const [px, pz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])
+    posts.push(px, 0, pz, px, 300, pz);
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(posts), 3));
+  extentGroup.add(new THREE.LineSegments(pg, exMat));
+}
+scene.add(extentGroup);
+
+// ---------- harbour traffic: moored boats + the Devonport ferries ----------
+// collect water cells; moorings hug the shoreline (marinas), a few sit anchored out
+const shoreCells = [], openCells = [];
+for (let r = 1; r < TNY - 1; r++) {
+  for (let c = 1; c < TNX - 1; c++) {
+    const i = r * TNX + c;
+    if (!tsea[i]) continue;
+    const nearLand = !tsea[i - 1] || !tsea[i + 1] || !tsea[i - TNX] || !tsea[i + TNX];
+    (nearLand ? shoreCells : openCells).push(i);
+  }
+}
+const N_SHORE = Math.min(110, shoreCells.length), N_OPEN = Math.min(45, openCells.length);
+const nBoats = N_SHORE + N_OPEN;
+const boatPos = new Float32Array(nBoats * 3);
+const boatPhase = new Float32Array(nBoats);
+const boatSize = new Float32Array(nBoats);
+{
+  const place = (cells, count, k0, sz0, sz1) => {
+    for (let k = 0; k < count; k++) {
+      const i = cells[(Math.random() * cells.length) | 0];
+      const kk = k0 + k;
+      boatPos[3 * kk]     = tpos[3 * i]     + (Math.random() - 0.5) * 22;
+      boatPos[3 * kk + 1] = 1.0;
+      boatPos[3 * kk + 2] = tpos[3 * i + 2] + (Math.random() - 0.5) * 22;
+      boatPhase[kk] = Math.random() * 6.283;
+      boatSize[kk]  = sz0 + Math.random() * (sz1 - sz0);
+    }
+  };
+  place(shoreCells, N_SHORE, 0, 2.6, 4.2);
+  place(openCells,  N_OPEN,  N_SHORE, 2.2, 3.4);
+}
+const boatGeo = new THREE.BufferGeometry();
+boatGeo.setAttribute("position", new THREE.BufferAttribute(boatPos, 3));
+boatGeo.setAttribute("aPhase",   new THREE.BufferAttribute(boatPhase, 1));
+boatGeo.setAttribute("aSize",    new THREE.BufferAttribute(boatSize, 1));
+boatGeo.computeBoundingSphere();
+scene.add(new THREE.Points(boatGeo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: boatVertex,
+  fragmentShader: boatFragment("vec3(0.6, 0.88, 1.0)", "0.5 + 0.42 * sin(uTime * 1.3 + vP)"),
+})));
+
+// two ferries ping-pong Devonport <-> downtown terminal (~45 s crossing)
+const FA = P.meta.ferry;
+const fxA = (FA[0][0] - cx) / SCALE, fzA = -(FA[0][1] - cy) / SCALE;
+const fxB = (FA[1][0] - cx) / SCALE, fzB = -(FA[1][1] - cy) / SCALE;
+const ferryPos = new Float32Array([fxA, 1.4, fzA, fxB, 1.4, fzB]);
+const ferryGeo = new THREE.BufferGeometry();
+ferryGeo.setAttribute("position", new THREE.BufferAttribute(ferryPos, 3));
+ferryGeo.setAttribute("aPhase",   new THREE.BufferAttribute(new Float32Array([0, 3.14]), 1));
+ferryGeo.setAttribute("aSize",    new THREE.BufferAttribute(new Float32Array([7.5, 7.5]), 1));
+scene.add(new THREE.Points(ferryGeo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: boatVertex,
+  fragmentShader: boatFragment("vec3(1.0, 0.82, 0.5)", "0.9 + 0.1 * sin(uTime * 2.0 + vP)"),
+})));
+function updateFerries(t) {
+  for (let k = 0; k < 2; k++) {
+    let u = (t / 45 + k * 0.5) % 2;          // opposite directions, 45 s per leg
+    u = u < 1 ? u : 2 - u;
+    u = u * u * (3 - 2 * u);                 // ease in/out at the wharves
+    ferryPos[3 * k]     = fxA + (fxB - fxA) * u;
+    ferryPos[3 * k + 2] = fzA + (fzB - fzA) * u;
+  }
+  ferryGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- street & park trees: soft green glow points on the terrain ----------
+const nTrees = treeE.length;
+const trPos = new Float32Array(nTrees * 3);
+const trPhase = new Float32Array(nTrees);
+const trSize = new Float32Array(nTrees);
+for (let k = 0; k < nTrees; k++) {
+  trPos[3 * k]     = (treeXY[2 * k] - cx) / SCALE;
+  trPos[3 * k + 1] = treeE[k] / SCALE + 3.0;
+  trPos[3 * k + 2] = -(treeXY[2 * k + 1] - cy) / SCALE;
+  trPhase[k] = Math.random() * 6.283;
+  trSize[k]  = 1.7 + Math.random() * 1.2;
+}
+const treeGeo = new THREE.BufferGeometry();
+treeGeo.setAttribute("position", new THREE.BufferAttribute(trPos, 3));
+treeGeo.setAttribute("aPhase",   new THREE.BufferAttribute(trPhase, 1));
+treeGeo.setAttribute("aSize",    new THREE.BufferAttribute(trSize, 1));
+treeGeo.computeBoundingSphere();
+scene.add(new THREE.Points(treeGeo, new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: boatVertex,
+  fragmentShader: boatFragment("vec3(0.30, 0.95, 0.42)", "0.38 + 0.28 * sin(uTime * 1.1 + vP)"),
+})));
+
+// horizon backstop: dark open sea beyond the terrain grid
+const groundMat = new THREE.MeshBasicMaterial({ color: 0x081b2c });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -2;
+scene.add(ground);
+
+// ---------- sky: field stars, the winter Milky Way, Matariki & the sun ----------
+// A real equatorial sky for Auckland (lat -36.85°) in early July: the dome
+// spins about the celestial pole with local sidereal time, so Matariki
+// (the Pleiades / M45) clears the north-east horizon just before dawn —
+// exactly as it does for the Matariki holiday.
+const SKY_R = 30000;
+const LAT = -36.85 * Math.PI / 180;
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+// dome-local frame: X -> celestial equator on the meridian, Y -> due east,
+// Z -> north celestial pole (below the northern horizon from Auckland)
+const qBasis = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, Math.cos(LAT), Math.sin(LAT)),
+  new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(0, Math.sin(LAT), -Math.cos(LAT))));
+const eqDir = (raHours, decDeg) => {
+  const ra = raHours * Math.PI / 12, dec = decDeg * Math.PI / 180;
+  return new THREE.Vector3(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec));
+};
+
+const starMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute float aSize; attribute float aPhase; attribute vec3 aCol;
+    varying vec3 vC; varying float vP;
+    void main() {
+      vC = aCol; vP = aPhase;
+      gl_PointSize = aSize;
+      gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime, uNight;
+    varying vec3 vC; varying float vP;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.1, d);
+      float tw = 0.75 + 0.25 * sin(uTime * 1.6 + vP);
+      gl_FragColor = vec4(vC * tw, a * uNight);
+    }`,
+});
+function starCloud(n, fill) {
+  const sp = new Float32Array(n * 3), ss = new Float32Array(n),
+        sph = new Float32Array(n), sc = new Float32Array(n * 3);
+  let k = 0;
+  fill((v, size, r, g, b) => {
+    sp[3 * k] = v.x * SKY_R; sp[3 * k + 1] = v.y * SKY_R; sp[3 * k + 2] = v.z * SKY_R;
+    ss[k] = size; sph[k] = Math.random() * 6.283;
+    sc[3 * k] = r; sc[3 * k + 1] = g; sc[3 * k + 2] = b; k++;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  g.setAttribute("aSize",    new THREE.BufferAttribute(ss, 1));
+  g.setAttribute("aPhase",   new THREE.BufferAttribute(sph, 1));
+  g.setAttribute("aCol",     new THREE.BufferAttribute(sc, 3));
+  g.computeBoundingSphere();
+  skyGroup.add(new THREE.Points(g, starMat));
+}
+
+// field stars (uniform over the sphere; few bright, many faint) + the Milky
+// Way as a scatter about the galactic plane, bulging toward Sagittarius —
+// which stands overhead on July evenings in Aotearoa
+starCloud(2400 + 4200, put => {
+  const TINTS = [[1, 1, 1], [0.72, 0.84, 1], [1, 0.9, 0.74], [0.85, 0.95, 1], [1, 0.8, 0.62]];
+  for (let i = 0; i < 2400; i++) {
+    const z = Math.random() * 2 - 1, a = Math.random() * 6.283, rr = Math.sqrt(1 - z * z);
+    const t = TINTS[(Math.random() * TINTS.length) | 0];
+    const m = Math.pow(Math.random(), 3.0);
+    const b = 0.30 + 0.70 * m;
+    put(new THREE.Vector3(rr * Math.cos(a), rr * Math.sin(a), z),
+        1.3 + 3.2 * m, t[0] * b, t[1] * b, t[2] * b);
+  }
+  const GC = eqDir(17.76, -28.94);                 // galactic centre
+  const GP = eqDir(12.857, 27.13);                 // north galactic pole
+  const GY = new THREE.Vector3().crossVectors(GP, GC).normalize();
+  for (let i = 0; i < 4200; i++) {
+    const u = Math.random() * 6.283;
+    const gauss = Math.sqrt(-2 * Math.log(Math.random() + 1e-9)) * Math.cos(Math.random() * 6.283);
+    const v = new THREE.Vector3()
+      .addScaledVector(GC, Math.cos(u)).addScaledVector(GY, Math.sin(u))
+      .addScaledVector(GP, gauss * (0.05 + 0.05 * Math.random())).normalize();
+    const core = Math.pow(0.5 + 0.5 * Math.cos(u), 2.0);
+    const b = 0.10 + 0.24 * core + 0.10 * Math.random();
+    put(v, 1.0 + 1.6 * Math.random(), 0.85 * b, 0.88 * b, b);
+  }
+});
+
+// Matariki — the nine whetū of M45 at their real coordinates, cluster spread
+// scaled 2.4× about its centre so the little-dipper shape reads at city scale;
+// each star gets a wide dim halo for the reflection-nebula glow
+const MAT_STARS = [   // [RA°, dec°, px] — Matariki (Alcyone) first
+  [56.871, 24.105, 8.5], [57.291, 24.053, 6.6], [57.297, 24.136, 5.2],
+  [56.457, 24.368, 7.0], [56.302, 24.467, 6.2], [56.219, 24.113, 6.6],
+  [56.582, 23.948, 6.4], [56.476, 24.554, 4.8], [56.201, 24.290, 5.0],
+];
+starCloud(MAT_STARS.length * 2, put => {
+  const RA0 = 56.6, DE0 = 24.25, SPREAD = 2.4;
+  for (const s of MAT_STARS) {
+    const v = eqDir((RA0 + (s[0] - RA0) * SPREAD) / 15, DE0 + (s[1] - DE0) * SPREAD);
+    put(v, s[2], 0.82, 0.92, 1.0);                 // the star
+    put(v, s[2] * 4.5, 0.055, 0.065, 0.08);        // nebula halo
+  }
+});
+
+// "Matariki" tag floating just above the cluster, fading in when it is up
+const matLabelMat = (() => {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+  const c2 = cv.getContext("2d");
+  c2.font = '500 46px "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace';
+  c2.textAlign = "center"; c2.textBaseline = "middle";
+  c2.shadowColor = "rgba(130,195,255,0.9)"; c2.shadowBlur = 16;
+  c2.fillStyle = "#d5ecff";
+  c2.fillText("Matariki", 256, 64);
+  return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv),
+    transparent: true, depthWrite: false, fog: false, opacity: 0 });
+})();
+const matLabel = new THREE.Sprite(matLabelMat);
+matLabel.position.copy(eqDir(56.6 / 15, 28.6)).multiplyScalar(SKY_R * 0.98);
+matLabel.scale.set(3200, 800, 1);
+skyGroup.add(matLabel);
+
+// the sun: additive sprite; position, colour and opacity driven per frame
+const sunMat = (() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+  const c2 = cv.getContext("2d");
+  const grad = c2.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0.00, "rgba(255,255,240,1)");
+  grad.addColorStop(0.18, "rgba(255,240,210,1)");
+  grad.addColorStop(0.35, "rgba(255,200,130,0.45)");
+  grad.addColorStop(1.00, "rgba(255,160,80,0)");
+  c2.fillStyle = grad; c2.fillRect(0, 0, 256, 256);
+  return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true,
+    depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0 });
+})();
+const sun = new THREE.Sprite(sunMat);
+sun.scale.set(4200, 4200, 1);
+scene.add(sun);
+
+// ---------- day/night cycle ----------
+let skyH = 6.0;                      // pre-dawn: Matariki up in the north-east
+let cycleOn = true;
+const C_NIGHT = new THREE.Color(0x07090c), C_TWIL = new THREE.Color(0x2a1c3a),
+      C_DAY   = new THREE.Color(0x48678e);
+const G_NIGHT = new THREE.Color(0x081b2c), G_DAY  = new THREE.Color(0x27435f);
+const SUN_LOW = new THREE.Color(0xff8a3d), SUN_HIGH = new THREE.Color(0xffe7ba);
+const ZAXIS = new THREE.Vector3(0, 0, 1), qSpin = new THREE.Quaternion(),
+      bgCol = new THREE.Color(), WPOS = new THREE.Vector3();
+const smooth01 = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t);
+};
+function updateSky() {
+  // solar position for early July (dec +22.6°, solar noon ≈ 12:18 NZST)
+  const H = (skyH - 12.3) * Math.PI / 12, dec = 22.6 * Math.PI / 180;
+  const sinAlt = Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H);
+  const cosAlt = Math.sqrt(Math.max(1e-6, 1 - sinAlt * sinAlt));
+  const sinAz  = -Math.cos(dec) * Math.sin(H) / cosAlt;
+  const cosAz  = (Math.sin(dec) - Math.sin(LAT) * sinAlt) / (Math.cos(LAT) * cosAlt);
+  sun.position.set(sinAz * cosAlt, sinAlt, -cosAz * cosAlt).multiplyScalar(SKY_R * 0.95);
+
+  const night = 1 - smooth01(-0.24, -0.03, sinAlt);
+  const dayF  = smooth01(0.0, 0.40, sinAlt);   // wider ramp = gentler transition
+  uniforms.uNight.value = night;
+  uniforms.uDay.value   = dayF;
+  sunMat.opacity = smooth01(-0.045, 0.02, sinAlt);
+  sunMat.color.copy(SUN_LOW).lerp(SUN_HIGH, smooth01(0.02, 0.40, sinAlt));
+
+  if (sinAlt < 0) bgCol.copy(C_NIGHT).lerp(C_TWIL, smooth01(-0.30, 0.0, sinAlt));
+  else            bgCol.copy(C_TWIL).lerp(C_DAY, dayF);
+  scene.fog.color.copy(bgCol);
+  renderer.setClearColor(bgCol);
+  uniforms.uFog.value.copy(bgCol);
+  groundMat.color.copy(G_NIGHT).lerp(G_DAY, dayF);
+
+  // dome spin from local sidereal time (early-July Auckland: LST ≈ solar h − 5.25)
+  skyGroup.quaternion.copy(qBasis)
+    .multiply(qSpin.setFromAxisAngle(ZAXIS, -(skyH - 5.25) * Math.PI / 12));
+  matLabel.getWorldPosition(WPOS);
+  matLabelMat.opacity = 0.85 * night * smooth01(400, 2600, WPOS.y);
+}
+
+// ---------- post-processing ----------
+// a 4x-multisampled composer target: with bloom on, rendering goes through
+// offscreen buffers which otherwise skip the context's MSAA — edges crawl,
+// and compressed video turns that shimmer into visible glitching
+const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(
+  window.innerWidth, window.innerHeight, { samples: 4 }));
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloomPass = new THREE.UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.45, 0.55);
+composer.addPass(bloomPass);
+// final grade: richer saturation, gentle contrast S-curve, soft vignette
+composer.addPass(new THREE.ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.22 }, uCon: { value: 1.045 } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uSat, uCon;
+    varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l), c, uSat);
+      c = (c - 0.5) * uCon + 0.5;
+      float v = smoothstep(1.35, 0.5, length(vUv - 0.5) * 1.7);
+      gl_FragColor = vec4(c * (0.86 + 0.14 * v), 1.0);
+    }`,
+}));
+composer.setSize(window.innerWidth, window.innerHeight);
+
+// ---------- UI ----------
+const fmt = n => n.toLocaleString("en-US");
+document.getElementById("counts").textContent =
+  fmt(P.meta.nBld) + " buildings · " + fmt(totalSeg) + " road segments · 2024 LiDAR terrain";
+// height-confidence tally, stated up front: footprints and zoning are complete;
+// extrusion heights are measured only where OSM has tags
+{
+  let hMeas = 0, hLvl = 0, hDsm = 0;
+  for (let b = 0; b < P.meta.nBld; b++) {
+    if (bHSrc[b] === 1) hMeas++;
+    else if (bHSrc[b] === 2) hLvl++;
+    else if (bHSrc[b] === 3) hDsm++;
+  }
+  document.getElementById("hsub").textContent =
+    "heights: " + fmt(hDsm) + " LiDAR-measured + " + fmt(hMeas + hLvl) + " OSM-tagged · " +
+    fmt(P.meta.nBld - hMeas - hLvl - hDsm) + " default (hover any building)";
+}
+// panel: minimize button + collapsible section groups
+const panelEl = document.getElementById("panel");
+document.getElementById("panelmin").addEventListener("click", () => {
+  const min = panelEl.classList.toggle("min");
+  document.getElementById("panelmin").innerHTML = min ? "&#9662;" : "&#8211;";
+});
+for (const sect of document.querySelectorAll("#panel .sect")) {
+  const rows = [];
+  for (let el = sect.nextElementSibling;
+       el && !el.classList.contains("sect") && el.id !== "hint";
+       el = el.nextElementSibling) rows.push(el);
+  // "ALL" switch: one click flips the whole section's layers on or off
+  const boxes = rows.flatMap(r =>
+    r.matches("label") ? [...r.querySelectorAll("input[type=checkbox]")] : []);
+  if (boxes.length > 1) {
+    const sw = document.createElement("span");
+    sw.className = "sectall";
+    sw.textContent = "ALL";
+    sect.appendChild(sw);
+    sw.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const anyOn = boxes.some(b => b.checked);
+      boxes.forEach(b => setChk(b.id, !anyOn));
+    });
+  }
+  sect.addEventListener("click", () => {
+    const closed = sect.classList.toggle("closed");
+    rows.forEach(r => r.classList.toggle("rowhide", closed));
+  });
+}
+let bloomOn = true;
+document.getElementById("ckBloom").addEventListener("change", e => { bloomOn = e.target.checked; });
+document.getElementById("ckScan").addEventListener("change", e => { uniforms.uScan.value = e.target.checked ? 1 : 0; });
+document.getElementById("ckPulse").addEventListener("change", e => { uniforms.uPulse.value = e.target.checked ? 1 : 0; });
+document.getElementById("ckPower").addEventListener("change", e => {
+  powerGroup.visible = e.target.checked;
+  document.getElementById("pwnote").style.display = e.target.checked ? "block" : "none";
+});
+document.getElementById("ckWater").addEventListener("change", e => { waterLines.visible = e.target.checked; });
+let baseDim = 0;   // persistent "dim base map" level; flash dim layers on top
+document.getElementById("ckDimBase").addEventListener("change", e => {
+  baseDim = e.target.checked ? 0.72 : 0;
+});
+document.getElementById("ckTraffic").addEventListener("change", e => { trafficGroup.visible = e.target.checked; });
+// transit-layer toggles are wired after the pick surfaces exist — see below
+document.getElementById("ckUpzone").addEventListener("change", e => {
+  uniforms.uUpzone.value = e.target.checked ? 1 : 0;
+  document.getElementById("upznote").style.display = e.target.checked ? "block" : "none";
+});
+document.getElementById("ckZone").addEventListener("change", e => {
+  bGeo.setAttribute("color", e.target.checked ? colZ : colH);
+  uniforms.uZoneV.value = e.target.checked ? 1 : 0;
+  document.getElementById("zonelegend").style.display = e.target.checked ? "block" : "none";
+  if (!e.target.checked) {         // leaving zone view clears any isolation
+    uniforms.uZSel.value = -1;
+    document.querySelectorAll("#zonelegend .zon")
+      .forEach(d => d.classList.remove("zon"));
+  }
+});
+const skySlider = document.getElementById("skyTime");
+const clockEl = document.getElementById("clock");
+skySlider.addEventListener("input", e => { skyH = parseFloat(e.target.value); });
+document.getElementById("ckCycle").addEventListener("change", e => { cycleOn = e.target.checked; });
+
+// ---------- hover picking: building IDs rendered to a 1px target ----------
+// the merged mesh is millions of triangles, so raycasting is off the table;
+// instead render building indices as color into a 1x1 target under the cursor
+const pickRT = new THREE.WebGLRenderTarget(1, 1);
+const pickBuf = new Uint8Array(4);
+const pickScene = new THREE.Scene();
+pickScene.background = new THREE.Color(0x000000);      // id 0 = nothing
+const pickMat = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,   // park triangles wind downward (z = -y flip); don't cull them
+  vertexShader: `
+    attribute float aId;
+    varying vec3 vIdC;
+    void main() {
+      float id = aId + 1.0;
+      vIdC = vec3(floor(id / 65536.0), floor(mod(id / 256.0, 256.0)), mod(id, 256.0)) / 255.0;
+      gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    precision highp float;
+    varying vec3 vIdC;
+    void main() { gl_FragColor = vec4(vIdC, 1.0); }`,
+});
+pickScene.add(new THREE.Mesh(bGeo, pickMat));
+// terrain as a black occluder so hills correctly hide buildings behind them
+pickScene.add(new THREE.Mesh(tGeo, new THREE.MeshBasicMaterial({ color: 0x000000 })));
+
+// bilinear terrain height in world coordinates (for draping pick surfaces)
+function groundY(x, z) {
+  const qx = x * SCALE + cx, qy = cy - z * SCALE;
+  const cf = Math.min(Math.max((qx - P.meta.tX0) / P.meta.tStep, 0), TNX - 1.001);
+  const rf = Math.min(Math.max((P.meta.tY1 - qy) / P.meta.tStep, 0), TNY - 1.001);
+  const c0 = cf | 0, r0 = rf | 0, fc = cf - c0, fr = rf - r0;
+  const g = (r, c) => tElev[r * TNX + c] / SCALE;
+  return (g(r0, c0) * (1 - fc) + g(r0, c0 + 1) * fc) * (1 - fr) +
+         (g(r0 + 1, c0) * (1 - fc) + g(r0 + 1, c0 + 1) * fc) * fr;
+}
+
+// council parks as an invisible, hover-only pick surface draped just above
+// the terrain; park ids start after the last building id
+const PK = reconstruct(pkLens, pkStarts, pkDeltas);
+{
+  const posA = [], idA = [];
+  let ring = 0;
+  for (let p = 0; p < P.meta.parkInfo.length; p++) {
+    const nr = pkRings[p];
+    let g0 = ring;
+    while (g0 < ring + nr) {
+      let end = g0 + 1;
+      while (end < ring + nr && pkRoles[end] === 1) end++;
+      const flat = [], holes = [];
+      for (let rr = g0; rr < end; rr++) {
+        if (rr > g0) holes.push(flat.length / 2);
+        for (let v = PK.off[rr]; v < PK.off[rr + 1]; v++)
+          flat.push((PK.xy[2 * v] - cx) / SCALE, -(PK.xy[2 * v + 1] - cy) / SCALE);
+      }
+      for (const ti of earcut(flat, holes.length ? holes : null)) {
+        const x = flat[2 * ti], z = flat[2 * ti + 1];
+        posA.push(x, groundY(x, z) + 2.5, z);
+        idA.push(P.meta.nBld + p);
+      }
+      g0 = end;
+    }
+    ring += nr;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(posA), 3));
+  g.setAttribute("aId",      new THREE.BufferAttribute(new Float32Array(idA), 1));
+  g.computeBoundingSphere();
+  pickScene.add(new THREE.Mesh(g, pickMat));
+}
+
+// ---------- hoverable routes & stations: id ranges after parks ----------
+const PARK_BASE = P.meta.nBld;
+const BUS_BASE  = PARK_BASE + P.meta.parkInfo.length;
+const SB_BASE   = BUS_BASE + buLens.length;
+const RL_BASE   = SB_BASE + sbLens.length;
+const STN_BASE  = RL_BASE + rlLens.length;
+const CY_BASE   = STN_BASE + P.meta.stations.length;
+const BS_BASE   = CY_BASE + cyLens.length;
+const SBS_BASE  = BS_BASE + P.meta.busStops.length;
+
+// invisible ribbons over each route polyline so 1-px lines become hoverable
+function pickRibbons(rec, lens, elev, lift, half, idBase) {
+  let segs = 0;
+  for (let r = 0; r < lens.length; r++) segs += Math.max(0, lens[r] - 1);
+  const pos = new Float32Array(segs * 18), ids = new Float32Array(segs * 6);
+  let q = 0, qi = 0;
+  for (let r = 0; r < lens.length; r++) {
+    for (let v = rec.off[r]; v < rec.off[r + 1] - 1; v++) {
+      const ax = (rec.xy[2 * v] - cx) / SCALE,     az = -(rec.xy[2 * v + 1] - cy) / SCALE;
+      const bx = (rec.xy[2 * v + 2] - cx) / SCALE, bz = -(rec.xy[2 * v + 3] - cy) / SCALE;
+      const ay = elev[v] / SCALE + lift, by = elev[v + 1] / SCALE + lift;
+      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
+      const px = -dz / len * half, pz = dx / len * half;
+      pos.set([ax - px, ay, az - pz, bx - px, by, bz - pz, bx + px, by, bz + pz,
+               ax - px, ay, az - pz, bx + px, by, bz + pz, ax + px, ay, az + pz], q);
+      q += 18;
+      for (let j = 0; j < 6; j++) ids[qi++] = idBase + r;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aId",      new THREE.BufferAttribute(ids, 1));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, pickMat);
+  pickScene.add(m);
+  return m;
+}
+const busPick    = pickRibbons(busBuilt.rec,    buLens, buElev, 2.0, 9,  BUS_BASE);
+const schoolPick = pickRibbons(schoolBuilt.rec, sbLens, sbElev, 2.4, 9,  SB_BASE);
+const railPick   = pickRibbons(railBuilt.rec,   rlLens, rlElev, 2.6, 14, RL_BASE);
+const cyclePick  = pickRibbons(cycleBuilt.rec,  cyLens, cyElev, 1.6, 8,  CY_BASE);
+cyclePick.visible = false;
+
+// disc pick surfaces for stop points
+function pickDiscs(xy, elev, idBase, R, lift) {
+  const n = elev.length, SEG = 8;
+  const pos = new Float32Array(n * SEG * 9), ids = new Float32Array(n * SEG * 3);
+  let q = 0, qi = 0;
+  for (let i = 0; i < n; i++) {
+    const x = (xy[2 * i] - cx) / SCALE, z = -(xy[2 * i + 1] - cy) / SCALE,
+          y = elev[i] / SCALE + lift;
+    for (let k = 0; k < SEG; k++) {
+      const a0 = k / SEG * 6.2832, a1 = (k + 1) / SEG * 6.2832;
+      pos.set([x, y, z, x + R * Math.cos(a0), y, z + R * Math.sin(a0),
+               x + R * Math.cos(a1), y, z + R * Math.sin(a1)], q);
+      q += 9;
+      for (let j = 0; j < 3; j++) ids[qi++] = idBase + i;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aId",      new THREE.BufferAttribute(ids, 1));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, pickMat);
+  pickScene.add(m);
+  return m;
+}
+const busStopPick = pickDiscs(bsXY, bsE, BS_BASE, 24, 3);
+const schoolStopPick = pickDiscs(sbsXY, sbsE, SBS_BASE, 24, 3);
+
+// visible stop dots, synced with their route layers
+function stopDots(xy, elev, size, col) {
+  const n = elev.length;
+  const sp = new Float32Array(n * 3), ss = new Float32Array(n), sc = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    sp.set([(xy[2 * i] - cx) / SCALE, elev[i] / SCALE + 5,
+            -(xy[2 * i + 1] - cy) / SCALE], i * 3);
+    ss[i] = size; sc.set(col, i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  g.setAttribute("aSize",    new THREE.BufferAttribute(ss, 1));
+  g.setAttribute("aCol",     new THREE.BufferAttribute(sc, 3));
+  g.computeBoundingSphere();
+  const pts = new THREE.Points(g, stopPtsMat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return pts;
+}
+const busStopDots = stopDots(bsXY, bsE, 2.1, [1.0, 0.5, 0.4]);
+const schoolStopDots = stopDots(sbsXY, sbsE, 2.6, [1.0, 0.82, 0.3]);
+
+// stations: hover discs + glow points + name labels (part of the rail layer)
+const stnPick = (() => {
+  const R = 55, SEG = 12, n = P.meta.stations.length;
+  const pos = new Float32Array(n * SEG * 9), ids = new Float32Array(n * SEG * 3);
+  let q = 0, qi = 0;
+  P.meta.stations.forEach((s, i) => {
+    const x = (s[0] - cx) / SCALE, z = -(s[1] - cy) / SCALE, y = s[2] / SCALE + 4;
+    for (let k = 0; k < SEG; k++) {
+      const a0 = k / SEG * 6.2832, a1 = (k + 1) / SEG * 6.2832;
+      pos.set([x, y, z, x + R * Math.cos(a0), y, z + R * Math.sin(a0),
+               x + R * Math.cos(a1), y, z + R * Math.sin(a1)], q);
+      q += 9;
+      for (let j = 0; j < 3; j++) ids[qi++] = STN_BASE + i;
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aId",      new THREE.BufferAttribute(ids, 1));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, pickMat);
+  pickScene.add(m);
+  return m;
+})();
+
+// visible station markers + labels, toggled with the rail layer
+function textSprite(text, px, color, glowCol) {
+  const cv = document.createElement("canvas");
+  const c2 = cv.getContext("2d");
+  const font = "600 " + px + "px 'SF Mono', ui-monospace, Menlo, monospace";
+  c2.font = font;
+  cv.width = Math.ceil(c2.measureText(text).width) + 26;
+  cv.height = px * 2;
+  c2.font = font; c2.textAlign = "center"; c2.textBaseline = "middle";
+  c2.shadowColor = glowCol; c2.shadowBlur = 9;
+  c2.fillStyle = color;
+  c2.fillText(text, cv.width / 2, px);
+  const mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv),
+    transparent: true, depthWrite: false, fog: false, opacity: 0.9 });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(cv.width * 0.85, px * 1.7, 1);
+  return sp;
+}
+{
+  const n = P.meta.stations.length;
+  const sp = new Float32Array(n * 3), ss = new Float32Array(n),
+        sph = new Float32Array(n), sc = new Float32Array(n * 3);
+  P.meta.stations.forEach((s, i) => {
+    const x = (s[0] - cx) / SCALE, z = -(s[1] - cy) / SCALE, y = s[2] / SCALE;
+    sp.set([x, y + 8, z], i * 3);
+    ss[i] = 7.5; sph[i] = i;
+    const crl = i < P.meta.crlStations.length;
+    sc.set(crl ? [0.95, 0.85, 1.0] : [0.72, 0.62, 0.95], i * 3);
+    const label = textSprite(s[3], 26, crl ? "#efe2ff" : "#c9bbe8",
+                             "rgba(150,110,240,.9)");
+    label.position.set(x, y + 85, z);
+    railGroup.add(label);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  g.setAttribute("aSize",    new THREE.BufferAttribute(ss, 1));
+  g.setAttribute("aCol",     new THREE.BufferAttribute(sc, 3));
+  g.computeBoundingSphere();
+  const pts = new THREE.Points(g, stopPtsMat);
+  pts.frustumCulled = false;
+  railGroup.add(pts);
+}
+
+// transit-layer toggles: flare briefly when switched on so the eye finds
+// them, and keep each layer's pick surfaces in sync with its visibility.
+// Wired here — after the pick meshes above are built — not with the other
+// checkbox handlers, because these consts are in their temporal dead zone
+// up there.
+const layerToggle = (id, obj, extras) => document.getElementById(id).addEventListener("change", e => {
+  obj.visible = e.target.checked;
+  (extras || []).forEach(p => { p.visible = e.target.checked; });
+  if (e.target.checked) { flashLayer(obj); (extras || []).forEach(flashLayer); }
+});
+layerToggle("ckRail", railGroup, [railPick, stnPick, crlGroup]);
+layerToggle("ckFerryR", ferryRouteLines);
+layerToggle("ckCycleway", cycleLines, [cyclePick]);
+layerToggle("ckBus", busLines,
+  [busPick, busStopDots, busStopPick,
+   schoolLines, schoolPick, schoolStopDots, schoolStopPick]);
+layerToggle("ckWaste", wasteLines);
+
+const tip = document.getElementById("tip");
+const esc = s => s.replace(/[&<>"]/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let hoverId = -1, mouseX = -1, mouseY = -1, mouseDirty = false, lastMove = 0, dragging = false;
+
+function tipHTML(id) {
+  if (id >= SBS_BASE) {                          // school bus stop
+    const s = P.meta.schoolStops[id - SBS_BASE];
+    return "<div class=tname>" + esc(s) + "</div>" +
+      "<span class=muted>AT school bus stop</span>";
+  }
+  if (id >= BS_BASE) {                           // bus stop
+    const s = P.meta.busStops[id - BS_BASE];
+    return "<div class=tname>" + esc(s) + "</div>" +
+      "<span class=muted>AT bus stop</span>";
+  }
+  if (id >= CY_BASE) {                           // cycle facility
+    const c = P.meta.cycleInfo[cyAttr[id - CY_BASE]];
+    return "<div class=tname>" + esc(c[0] || "Cycleway") + "</div>" +
+      esc(c[1] || "cycle facility") +
+      (c[3] ? "<br>local board: " + esc(c[3]) : "") +
+      "<br><span class=muted>" + esc(c[2] || "") + " · AT Cycling Network</span>";
+  }
+  if (id >= STN_BASE) {                          // rail station
+    const s = P.meta.stations[id - STN_BASE];
+    const crl = (id - STN_BASE) < P.meta.crlStations.length;
+    return "<div class=tname>" + esc(s[3]) + "</div>" +
+      (crl ? "City Rail Link station <span class=muted>(opening H2 2026)</span>"
+           : "rail station") +
+      "<br><span class=muted>ground elev " + (s[2] / SCALE).toFixed(0) + " m · AT / OSM</span>";
+  }
+  if (id >= RL_BASE) {                           // train corridor
+    const r = P.meta.trainRoutes[rlAttr[id - RL_BASE]];
+    return "<div class=tname>" + esc(r[1] || "Rail corridor") + "</div>" +
+      "train route " + esc(r[0]) + " <span class=muted>(AT Train_Route)</span>";
+  }
+  if (id >= SB_BASE) {                           // school bus pattern
+    const r = P.meta.schoolRoutes[sbAttr[id - SB_BASE]];
+    return "<div class=tname>School bus " + esc(r[0]) + "</div>" +
+      esc(r[1]) + "<br><span class=muted>AT school service pattern</span>";
+  }
+  if (id >= BUS_BASE) {                          // bus pattern
+    const r = P.meta.busRoutes[buAttr[id - BUS_BASE]];
+    return "<div class=tname>Route " + esc(r[0]) + "</div>" +
+      esc(r[1]) + "<br><span class=muted>AT bus service pattern</span>";
+  }
+  if (id >= PARK_BASE) {                         // council park
+    const p = P.meta.parkInfo[id - PARK_BASE];
+    const addr = [p[3], p[4]].filter(Boolean).join(", ");
+    return "<div class=tname>" + esc(p[0] || "Park") + "</div>" +
+      "<span class=muted>Auckland Council park</span>" +
+      (p[2] ? "<br>local board: " + esc(p[2]) : "") +
+      (addr ? "<br>" + esc(addr) : "") +
+      (p[1] ? "<br><span class=muted>site " + esc(p[1]) + "</span>" : "");
+  }
+  const h = bHeights[id] > 0 ? bHeights[id] : 4.0;
+  const src = bHSrc[id];
+  const lift = h >= 6.4 ? " &middot; ~" + Math.max(1, Math.round(h / 3.2)) + " levels" : "";
+  const hline =
+    src === 1 ? "height " + h.toFixed(h < 10 ? 1 : 0) + " m" + lift + " <span class=muted>(OSM tag)</span>"
+  : src === 2 ? "height ~" + h.toFixed(0) + " m &middot; " + Math.round(h / 3.2) +
+                " levels <span class=muted>(OSM tag)</span>"
+  : src === 3 ? "height " + h.toFixed(h < 10 ? 1 : 0) + " m" + lift +
+                " <span class=muted>(2024 LiDAR DSM)</span>"
+  : "height 4 m <span class=muted>(untagged default)</span>";
+  const zc = bZoneCode[id];
+  const zname = zc && P.meta.zoneNames[zc] ? esc(P.meta.zoneNames[zc]) : "no Unitary Plan zone";
+  const name = bNames.get(id);
+  const zc3 = zoneRGB(id);
+  const pp = popPM ? popAt(bAnchor[2 * id], bAnchor[2 * id + 1]) : 0;
+  return "<div class=tname>" + (name ? esc(name) : "Building #" + id) + "</div>" +
+    hline + "<br>ground elev " + bBase[id].toFixed(0) + " m" +
+    "<br><span class=zsw style=\"background:rgb(" + zc3.join(",") + ")\"></span>" + zname +
+    (pp ? "<br>~" + pp.toLocaleString("en-US") +
+          " residents in this 250 m cell <span class=muted>(Stats NZ 2025 est.)</span>" : "");
+}
+function setHover(id) {
+  if (id === hoverId) return;
+  hoverId = id;
+  uniforms.uHover.value = id;
+  cur.classList.toggle("hov", id >= 0);
+  if (id < 0) { tip.style.display = "none"; return; }
+  tip.innerHTML = tipHTML(id);
+  tip.style.display = "block";
+}
+function placeTip() {
+  if (hoverId < 0) return;
+  const pad = 14;
+  const x = Math.min(mouseX + pad, window.innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(mouseY + pad, window.innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+renderer.domElement.addEventListener("mousemove", e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  mouseDirty = true; lastMove = performance.now();
+  placeTip();
+});
+renderer.domElement.addEventListener("pointerdown", () => { dragging = true; setHover(-1); });
+window.addEventListener("pointerup", () => { dragging = false; });
+renderer.domElement.addEventListener("mouseleave", () => { mouseDirty = false; setHover(-1); });
+
+function doPick() {
+  // the ID pass re-renders the whole city and does a synchronous GPU readback,
+  // which can stall the pipeline and read as flicker — so pick only once the
+  // cursor has settled, and never mid-orbit
+  if (tour || !mouseDirty || dragging || performance.now() - lastMove < 130) return;
+  mouseDirty = false;
+  camera.setViewOffset(window.innerWidth, window.innerHeight, mouseX, mouseY, 1, 1);
+  renderer.setRenderTarget(pickRT);
+  renderer.render(pickScene, camera);
+  renderer.setRenderTarget(null);
+  camera.clearViewOffset();
+  renderer.readRenderTargetPixels(pickRT, 0, 0, 1, 1, pickBuf);
+  setHover(pickBuf[0] * 65536 + pickBuf[1] * 256 + pickBuf[2] - 1);
+  placeTip();
+}
+
+document.getElementById("ckTsu").addEventListener("change", e => {
+  uniforms.uTsu.value = e.target.checked ? 1 : 0;
+  document.getElementById("tsulegend").style.display = e.target.checked ? "block" : "none";
+});
+if (popPM) {
+  document.getElementById("popnote").innerHTML =
+    "<span class=\"zsw\" style=\"background:linear-gradient(90deg,rgb(18,56,122),rgb(255,71,153));" +
+    "width:34px\"></span>0 &rarr; " + popPM.max.toLocaleString("en-US") +
+    " people per 250 m cell &middot; ~" + popPM.tot.toLocaleString("en-US") +
+    " residents in frame (30 June 2025 est., up from " +
+    popPM.tot22.toLocaleString("en-US") + " in 2022)<br>" +
+    "Stats NZ ERP grid &mdash; SA1 estimates spread over dwelling locations; " +
+    "a customised dataset, <b>not official statistics</b>";
+  document.getElementById("ckPop").addEventListener("change", e => {
+    uniforms.uPop.value = e.target.checked ? 1 : 0;
+    document.getElementById("popnote").style.display = e.target.checked ? "block" : "none";
+  });
+}
+document.getElementById("ckExtent").addEventListener("change", e => {
+  extentGroup.visible = e.target.checked;
+});
+
+// zone legend built from the data: every operative zone present, largest first
+{
+  const counts = new Map();
+  for (let b = 0; b < P.meta.nBld; b++) {
+    const c = bZoneCode[b];
+    if (c && P.meta.zoneNames[c]) counts.set(c, (counts.get(c) || 0) + 1);
+  }
+  const short = n => n
+    .replace(/^(Residential|Business|Open Space|Special Purpose|Coastal) - /, "")
+    .replace(/ Zone$/, "");
+  const zleg = document.getElementById("zonelegend");
+  zleg.innerHTML =
+    [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => {
+      const rgb = ZDPAL[c] || ZPAL[0];
+      return "<div data-zc=\"" + c + "\"><span class=\"zsw\" style=\"background:rgb(" + rgb.join(",") +
+        ")\"></span>" + esc(short(P.meta.zoneNames[c])) +
+        " <span style=\"color:#5f6875\">&middot; " + n.toLocaleString("en-US") + "</span></div>";
+    }).join("") +
+    "<div data-zc=\"0\"><span class=\"zsw\" style=\"background:rgb(64,73,96)\"></span>no zone match</div>" +
+    "<div style=\"color:#5f6875; margin-top:5px\">click a zone to isolate it &middot; click again to clear</div>";
+  // click a legend row -> isolate that zone type on the map (click again to clear)
+  zleg.addEventListener("click", e => {
+    const row = e.target.closest("[data-zc]");
+    if (!row) return;
+    const c = +row.dataset.zc;
+    uniforms.uZSel.value = uniforms.uZSel.value === c ? -1 : c;
+    for (const d of zleg.children)
+      d.classList.toggle("zon", d.dataset.zc !== undefined &&
+                                +d.dataset.zc === uniforms.uZSel.value);
+  });
+}
+
+// ---------- reticle cursor + click ripple + double-click fly-to ----------
+const cur = document.getElementById("cursor");
+renderer.domElement.addEventListener("mousemove", e => {
+  cur.style.display = "block";
+  cur.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px)";
+});
+renderer.domElement.addEventListener("mouseleave", () => { cur.style.display = "none"; });
+renderer.domElement.addEventListener("pointerdown", e => {
+  cur.classList.add("drag");
+  const r = document.createElement("div");
+  r.className = "ripple";
+  r.style.left = e.clientX + "px"; r.style.top = e.clientY + "px";
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+});
+window.addEventListener("pointerup", () => { cur.classList.remove("drag"); });
+
+// first-ring index per building (prefix sum of bRings), for centroid lookup
+const ringStart = new Uint32Array(P.meta.nBld);
+{ let s = 0; for (let b = 0; b < P.meta.nBld; b++) { ringStart[b] = s; s += bRings[b]; } }
+function bldCenter(id) {
+  const s = B.off[ringStart[id]], e = B.off[ringStart[id] + 1];
+  let sx = 0, sz = 0;
+  for (let v = s; v < e; v++) { sx += wx(v); sz += wz(v); }
+  const h = bHeights[id] > 0 ? bHeights[id] : 4.0;
+  return new THREE.Vector3(sx / (e - s), bBase[id] + h * 0.5, sz / (e - s));
+}
+let fly = null;
+renderer.domElement.addEventListener("dblclick", () => {
+  if (hoverId < 0 || hoverId >= P.meta.nBld) return;   // buildings only
+  const tgt = bldCenter(hoverId);
+  const h = Math.max(bHeights[hoverId], 20);
+  const dist = Math.max(150, h * 5);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const toC = tgt.clone().addScaledVector(dir, dist);
+  toC.y = Math.max(toC.y, tgt.y + dist * 0.45);
+  fly = { t: 0, fromT: controls.target.clone(), toT: tgt,
+          fromC: camera.position.clone(), toC };
+});
+renderer.domElement.addEventListener("pointerdown", () => { fly = null; });
+
+// ---------- north arrow + dynamic scale bar ----------
+const needle = document.getElementById("needle");
+const scaleLine = document.getElementById("scaleline");
+const scaleLbl = document.getElementById("scalelbl");
+const SCALE_STEPS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+const navState = { heading: 0, px: 0, label: "" };
+function updateNav() {
+  const fx = controls.target.x - camera.position.x,
+        fz = controls.target.z - camera.position.z;
+  const heading = Math.atan2(fx, -fz);          // 0 = facing north (-z)
+  if (Math.abs(heading - navState.heading) > 0.002) {
+    navState.heading = heading;
+    needle.style.transform = "rotate(" + (-heading) + "rad)";
+  }
+  // metres per CSS pixel at the orbit target's depth
+  const d = camera.position.distanceTo(controls.target);
+  const wpp = 2 * d * Math.tan(camera.fov * Math.PI / 360) / window.innerHeight;
+  let L = SCALE_STEPS[SCALE_STEPS.length - 1];
+  for (const s of SCALE_STEPS) if (s / wpp >= 64) { L = s; break; }
+  const px = L / wpp;
+  if (Math.abs(px - navState.px) > 0.5 || navState.labelL !== L) {
+    navState.px = px; navState.labelL = L;
+    navState.label = L >= 1000 ? (L / 1000) + " km" : L + " m";
+    scaleLine.style.width = px.toFixed(0) + "px";
+    scaleLbl.textContent = navState.label;
+  }
+}
+document.getElementById("compass").addEventListener("click", () => {
+  const off = camera.position.clone().sub(controls.target);
+  const r = Math.hypot(off.x, off.z);
+  fly = { t: 0, fromT: controls.target.clone(), toT: controls.target.clone(),
+          fromC: camera.position.clone(),
+          toC: new THREE.Vector3(controls.target.x, camera.position.y, controls.target.z + r) };
+});
+document.getElementById("btnPlan").addEventListener("click", () => {
+  fly = { t: 0, fromT: controls.target.clone(), toT: new THREE.Vector3(0, 0, 0),
+          fromC: camera.position.clone(), toC: new THREE.Vector3(0, 8300, 60) };
+});
+document.getElementById("btnProfile").addEventListener("click", () => {
+  // low, distant skyline view along the current heading — relief silhouetted
+  const off = camera.position.clone().sub(controls.target);
+  off.y = 0;
+  if (off.lengthSq() < 1) off.set(-0.7, 0, 0.7);
+  off.setLength(8200);
+  fly = { t: 0, fromT: controls.target.clone(), toT: new THREE.Vector3(0, 150, 0),
+          fromC: camera.position.clone(),
+          toC: new THREE.Vector3(off.x, 800, off.z) };
+});
+
+// ---------- cinematic tour: story chapters + optional in-page video capture ----------
+// each chapter eases camera+target from wherever the previous shot ended to its
+// own end pose; `on` fires once at chapter start, `tick(k)` every frame
+// landmarks in scene space: Wynyard (-1129,-2042) · Sky Tower (-652,-1312)
+// Maungawhau (-505,1854) · Domain (653,-12)
+const TOUR = [
+  // opening plunge: pinned start straight above the city, the pulse rings
+  // radiating below the title card, then a long fall out to the horizon
+  { dur: 13, from: [300, 9300, 420], fromTgt: [0, 0, 0],
+    cam: [-8200, 750, 6800], tgt: [0, 150, 0],
+    on: () => { setChk("ckZone", false); setChk("ckTsu", false); setChk("ckCycle", false);
+                setChk("ckPulse", true); skyH = 21.5; skySlider.value = skyH; },
+    cap: "Straight down onto Tāmaki Makaurau at night, the city pulse " +
+         "washing outward through the grid — then the fall to the horizon: " +
+         "a volcanic isthmus rising from the Waitematā, nine kilometres of " +
+         "2024 LiDAR framed in cyan." },
+  { dur: 9, cam: [7200, 950, 5600], tgt: [0, 150, 0],
+    cap: "Sea level to 196 metres in three kilometres — every cone on this " +
+         "skyline is a volcano in the Auckland field." },
+  { dur: 9, cam: [0, 8300, 60], tgt: [0, 0, 0],
+    cap: "In plan, the city reads as network — 8,477 streets radiating from " +
+         "the port, arterials burning brightest." },
+  { dur: 9, cam: [250, 7500, 40], tgt: [180, 0, -60],
+    on: () => setChk("ckZone", true),
+    cap: "The Auckland Unitary Plan — the council's rulebook for what can be " +
+         "built and where — drops onto the same map: indigo single-house " +
+         "fabric, cyan centres, magenta mixed use on the ridges." },
+  { dur: 10, cam: [495, 1600, 2954], tgt: [-505, 90, 1854],
+    on: () => { setChk("ckZone", false); setChk("ckUpzone", true); },
+    cap: () => {
+      const cs = P.meta.corridorStats;
+      return cs
+        ? "The upzoning, isolated: every violet building sits in a zone created " +
+          "for density. Within " + cs.nearDist + " m of a major road, " +
+          cs.nearPct + "% of residential buildings are upzoned — beyond " +
+          cs.farDist + " m, only " + cs.farPct + "%."
+        : "Every violet building sits in a zone created for density.";
+    } },
+  { dur: 10, cam: [900, 750, -200], tgt: [-400, 30, -1400],
+    on: () => { setChk("ckUpzone", false); setChk("ckDimBase", true); },
+    cap: "The City Rail Link — twin 3.45 km tunnels under the city centre, " +
+         "New Zealand's largest transport infrastructure project — links " +
+         "Waitematā to Maungawhau, opening to passengers in the second half " +
+         "of 2026 (City Rail Link Ltd / Auckland Transport)." },
+  { dur: 9, cam: [-600, 1400, 500], tgt: [-500, 0, 300],
+    cap: "Auckland Transport's frequent network: 42 bus routes running at " +
+         "least every 15 minutes, 7am–7pm, 7 days — about 750,000 Aucklanders " +
+         "live within a ten-minute walk of one. The brightest corridors carry " +
+         "the most routes (AT)." },
+  { dur: 9, cam: [-1650, 480, 2150], tgt: [-505, 150, 1854],
+    on: () => { setChk("ckZone", false); setChk("ckDimBase", false); },
+    cap: "Maungawhau / Mt Eden — 196 metres of scoria cone, tapu ground; " +
+         "the LiDAR keeps its crater." },
+  { dur: 9, cam: [1500, 520, 700], tgt: [733, 90, 23],
+    cap: () => {   // facts pulled live from the council Park Extents record
+      const d = (P.meta.parkInfo || []).find(p => /auckland domain/i.test(p[0]));
+      const facts = d ? [d[3], d[2] ? d[2] + " Local Board" : ""]
+        .filter(Boolean).join(" · ") : "";
+      return "Pukekawa / the Auckland Domain — the city's oldest park on a " +
+        "volcano's tuff ring, the War Memorial Museum standing at its rim" +
+        (facts ? " (" + facts + " — Auckland Council Park Extents)." : ".");
+    } },
+  { dur: 9, cam: [1950, 380, -900], tgt: [1222, 55, -389],
+    cap: "Parnell ridge — Auckland's first suburb, villa streets in " +
+         "single-house indigo stepping down toward the port." },
+  { dur: 11, cam: [-150, 170, -480], tgt: [-652, 300, -1312], lm: [0, 0.5],
+    cap: "Down into the grid — towers closing overhead, streets streaming " +
+         "past, the Sky Tower holding the axis ahead." },
+  { dur: 10, cam: [80, 620, -450], tgt: [-652, 200, -1312], lm: [0.5, 1],
+    cap: "The centre at work: finance towers over the old shoreline, SkyCity " +
+         "and Commercial Bay, the university on the ridge, the port at the " +
+         "eastern edge." },
+  { dur: 11, cam: [-500, 260, -1700], tgt: [-1129, 60, -2042],
+    cap: "Wynyard Quarter, rebuilding in stages since 2011 — tank farm to " +
+         "innovation precinct and waterfront homes; next, Te Ara Tukutuku " +
+         "remakes the point as a 10-hectare park co-designed with mana " +
+         "whenua (Eke Panuku, funded to 2034)." },
+  { dur: 10, cam: [-350, 420, -2300], tgt: [-1961, 60, -3334],
+    cap: "Te Waitematā — one city on both shores. The Harbour Bridge carries " +
+         "SH1 across, and the Devonport ferry stitches the North Shore to " +
+         "downtown in twelve minutes." },
+  { dur: 10, cam: [300, 900, -2400], tgt: [-500, 0, -1500],
+    on: () => { setChk("ckDimBase", true); setChk("ckWaste", true); },
+    cap: "Beneath it all, Watercare's wastewater network — Auckland-wide, " +
+         "more than 8,000 km of pipes and 518 pump stations carrying over " +
+         "400 million litres a day (Watercare)." },
+  { dur: 9, cam: [900, 850, -2900], tgt: [-400, 0, -1600],
+    on: () => { setChk("ckDimBase", false); setChk("ckWaste", false); setChk("ckTsu", true); },
+    cap: "Auckland Emergency Management maps the sea's claim: red zones — " +
+         "stay out of the water and off the beach; yellow — evacuate in the " +
+         "worst-case tsunami (AEM evacuation zones)." },
+  { dur: 11, cam: [-2400, 700, 2400], tgt: [-210, 1320, 420],
+    on: () => setChk("ckTsu", false),
+    tick: k => { skyH = 4.9 + 1.2 * k; skySlider.value = skyH; },
+    cap: "Matariki week, five a.m. The nine whetū of M45 clear the north-east " +
+         "horizon and open the Māori new year. Mānawatia a Matariki." },
+  { dur: 10, cam: [-2100, 950, 2100], tgt: [0, 750, 0],
+    tick: k => { skyH = 6.1 + 2.5 * k; skySlider.value = skyH; },
+    cap: "The midwinter sun follows them up the same sky." },
+  { dur: 6, cam: [-2600, 1600, 2800], tgt: [0, 100, 0],
+    cap: "Now it's yours — hover a building for its records, double-click to " +
+         "fly, slide the clock. Auckland, from open data." },
+];
+const TOUR_TOTAL = TOUR.reduce((s, c) => s + c.dur, 0);
+// notable CBD buildings & industries, resolved from OSM names in the payload
+const LANDMARKS = [];
+for (const [label, re] of [
+  ["Sky Tower — observation & broadcast", /sky tower/i],
+  ["SkyCity — casino & hotels", /skycity/i],
+  ["Commercial Bay — retail & offices", /commercial bay|pwc tower/i],
+  ["Vero Centre — finance", /vero centre/i],
+  ["ANZ Centre — banking", /anz centre/i],
+  ["Ferry Building — harbour transit", /ferry building/i],
+  ["Waitematā / Britomart Station", /britomart|waitemat/i],
+  ["Auckland Town Hall", /town hall/i],
+  ["Aotea Centre — performing arts", /aotea centre/i],
+  ["Spark Arena — events", /spark arena/i],
+  ["University of Auckland", /university of auckland|owen g|clock tower/i],
+  ["Auckland City Hospital — healthcare", /auckland city hospital/i],
+]) {
+  for (const [id, nm] of bNames) if (re.test(nm)) { LANDMARKS.push({ label, id }); break; }
+}
+
+// ---------- tour soundtrack ----------
+// "file" plays the user's own audio (their waiata / NZ artist track — chosen
+// locally, nothing is bundled); "ambient" is an original generative bed:
+// low drones breathing under a sparse pentatonic melody with a breathy,
+// koauau-inspired timbre. Either is mixed into recorded video as an opus track.
+const music = { mode: "ambient", file: null, fileName: "", ctx: null, stop: null };
+const musicSels = [document.getElementById("musicSel"), document.getElementById("musicSel2")];
+const musicFileInput = document.getElementById("musicFile");
+function syncMusicSel(v) { music.mode = v; musicSels.forEach(s => { s.value = v; }); }
+musicSels.forEach(sel => sel.addEventListener("change", () => {
+  if (sel.value === "file" && !music.file) { sel.value = music.mode; musicFileInput.click(); }
+  else syncMusicSel(sel.value);
+}));
+musicFileInput.addEventListener("change", () => {
+  const f = musicFileInput.files[0];
+  if (!f) return;
+  if (music.file) URL.revokeObjectURL(music.file);
+  music.file = URL.createObjectURL(f);
+  music.fileName = f.name;
+  musicSels.forEach(s => {
+    s.querySelector('option[value="file"]').textContent =
+      "♪ " + f.name.slice(0, 30) + (f.name.length > 30 ? "…" : "");
+  });
+  syncMusicSel("file");
+});
+function startAmbient(ctx, out) {
+  const bed = ctx.createGain(); bed.gain.value = 1; bed.connect(out);
+  const dly = ctx.createDelay(1); dly.delayTime.value = 0.31;      // simple space
+  const fb = ctx.createGain(); fb.gain.value = 0.32;
+  const wet = ctx.createGain(); wet.gain.value = 0.35;
+  dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(out);
+  bed.connect(dly);
+  const oscs = [];
+  for (const [f, g, r] of [[73.42, .13, .05], [110.0, .085, .07], [146.83, .05, .09]]) {
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+    const og = ctx.createGain(); og.gain.value = g;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = r;   // slow breathing
+    const lg = ctx.createGain(); lg.gain.value = g * 0.35;
+    lfo.connect(lg); lg.connect(og.gain);
+    o.connect(og); og.connect(bed); o.start(); lfo.start();
+    oscs.push(o, lfo);
+  }
+  const SCALE = [293.66, 349.23, 392.0, 440.0, 523.25, 587.33];    // D min pentatonic
+  let alive = true, timer = 0;
+  const note = () => {
+    if (!alive) return;
+    const f = SCALE[(Math.random() * SCALE.length) | 0];
+    const t = ctx.currentTime, dur = 2.6 + Math.random() * 2;
+    const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = f;
+    const vib = ctx.createOscillator(); vib.frequency.value = 4.6;
+    const vg = ctx.createGain(); vg.gain.value = 0;                // vibrato blooms late
+    vg.gain.setValueAtTime(0, t + dur * 0.25);
+    vg.gain.linearRampToValueAtTime(f * 0.006, t + dur * 0.6);
+    vib.connect(vg); vg.connect(o.frequency);
+    const flt = ctx.createBiquadFilter(); flt.type = "lowpass";
+    flt.frequency.value = 1400; flt.Q.value = 1.2;
+    const g = ctx.createGain(); g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(0.09 + Math.random() * 0.05, t + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(flt); flt.connect(g); g.connect(bed);
+    o.start(t); o.stop(t + dur + 0.1); vib.start(t); vib.stop(t + dur + 0.1);
+    timer = setTimeout(note, (2.5 + Math.random() * 4.5) * 1000);
+  };
+  timer = setTimeout(note, 2500);
+  return () => {
+    alive = false; clearTimeout(timer);
+    oscs.forEach(o => { try { o.stop(); } catch (e) {} });
+  };
+}
+// recording quality: the renderer's backing store is sized to the target
+// width during capture (independent of the window), so 1440p/4K are real
+// render resolutions, not upscales
+const REC_Q = {
+  "1080p30": { w: 1920, fps: 30, bps: 10e6 },
+  "1080p60": { w: 1920, fps: 60, bps: 16e6 },
+  "1440p30": { w: 2560, fps: 30, bps: 18e6 },
+  "2160p30": { w: 3840, fps: 30, bps: 36e6 },
+};
+let recQ = "1080p30";
+const qualSels = [document.getElementById("qualSel"), document.getElementById("qualSel2")];
+qualSels.forEach(sel => sel.addEventListener("change", () => {
+  recQ = sel.value;
+  qualSels.forEach(s => { s.value = recQ; });
+}));
+function musicStart() {                      // -> MediaStream audio track | null
+  if (music.mode === "none") return null;
+  const ctx = music.ctx || (music.ctx = new (window.AudioContext || window.webkitAudioContext)());
+  ctx.resume();
+  const master = ctx.createGain(); master.gain.value = 0;
+  master.connect(ctx.destination);
+  const dest = ctx.createMediaStreamDestination();
+  master.connect(dest);
+  master.gain.linearRampToValueAtTime(0.6, ctx.currentTime + 3);
+  const stops = [];
+  if (music.mode === "file" && music.file) {
+    const el = new Audio(music.file);
+    el.loop = true;
+    const src = ctx.createMediaElementSource(el);
+    src.connect(master);
+    el.play();
+    stops.push(() => { el.pause(); src.disconnect(); });
+  } else {
+    stops.push(startAmbient(ctx, master));
+  }
+  music.stop = fade => {
+    music.stop = null;
+    const t = ctx.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(master.gain.value, t);
+    master.gain.linearRampToValueAtTime(0, t + fade);
+    setTimeout(() => { stops.forEach(f => f()); master.disconnect(); }, fade * 1000 + 150);
+  };
+  return dest.stream.getAudioTracks()[0];
+}
+const capEl = document.getElementById("caption");
+const titleEl = document.getElementById("tourtitle");
+const lmEl = document.getElementById("lmtag");
+const V3A = new THREE.Vector3(), V3B = new THREE.Vector3();
+let tour = null;
+function setChk(id, on) {
+  const el = document.getElementById(id);
+  if (el.checked !== on) { el.checked = on; el.dispatchEvent(new Event("change")); }
+}
+function snapState() {
+  return { boxes: ["ckBloom","ckScan","ckPulse","ckDimBase","ckPower","ckWater","ckTraffic",
+                   "ckRail","ckFerryR","ckCycleway","ckBus","ckWaste",
+                   "ckUpzone","ckZone","ckPop","ckTsu","ckExtent","ckCycle"]
+             .map(id => [id, document.getElementById(id).checked]),
+           skyH };
+}
+function startChapter() {
+  const ch = TOUR[tour.i];
+  // a chapter may pin its own start pose (the opening plunge) instead of
+  // easing from wherever the camera happens to be
+  if (ch.from)    camera.position.fromArray(ch.from);
+  if (ch.fromTgt) controls.target.fromArray(ch.fromTgt);
+  tour.fromC = camera.position.clone();
+  tour.fromT = controls.target.clone();
+  if (ch.on) ch.on();
+  capEl.textContent = typeof ch.cap === "function" ? ch.cap() : ch.cap;
+}
+function startTour(record) {
+  document.getElementById("intro").classList.add("gone");
+  document.body.classList.add("touring");
+  document.getElementById("tourexit").style.display = "block";
+  controls.enabled = false; fly = null; setHover(-1);
+  tour = { i: 0, t: 0, elapsed: 0, saved: snapState() };
+  startChapter();
+  const audioTrack = musicStart();
+  if (record && window.MediaRecorder) {
+    // render at exactly the target video width — decoupled from the window —
+    // so the recorder gets true 1080p/1440p/4K frames at a steady rate
+    const q = REC_Q[recQ] || REC_Q["1080p30"];
+    tour.savedRatio = renderer.getPixelRatio();
+    tour.recW = q.w;
+    renderer.setPixelRatio(Math.min(3, q.w / window.innerWidth));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    const cv = renderer.domElement;
+    const rs = Math.min(1, q.w / cv.width);
+    const rc = document.createElement("canvas");
+    rc.width = Math.round(cv.width * rs); rc.height = Math.round(cv.height * rs);
+    tour.recCv = rc; tour.ctx = rc.getContext("2d");
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9",
+                  "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+      .find(m => MediaRecorder.isTypeSupported(m)) || "";
+    const stream = rc.captureStream(q.fps);
+    if (audioTrack) stream.addTrack(audioTrack);
+    tour.chunks = [];
+    const chunksRef = tour.chunks;   // outlives tour: the final dataavailable
+    tour.recorder = new MediaRecorder(stream,   // fires after endTour nulls it
+      { mimeType: mime, videoBitsPerSecond: q.bps });
+    tour.recorder.ondataavailable = e => { if (e.data.size) chunksRef.push(e.data); };
+    tour.recorder.onstop = function () {
+      const blob = new Blob(this.chunksRef, { type: mime || "video/webm" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "auckland-night-grid-tour." + (mime.includes("mp4") ? "mp4" : "webm");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    };
+    tour.recorder.chunksRef = tour.chunks;
+    tour.recorder.start(1000);
+  }
+}
+function endTour() {
+  if (!tour) return;
+  if (music.stop) music.stop(1.6);
+  if (tour.recorder && tour.recorder.state !== "inactive") tour.recorder.stop();
+  if (tour.savedRatio) {
+    renderer.setPixelRatio(tour.savedRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  for (const [id, on] of tour.saved.boxes) setChk(id, on);
+  skyH = tour.saved.skyH; skySlider.value = skyH;
+  tour = null;
+  capEl.style.opacity = 0;
+  titleEl.style.opacity = 0;
+  lmEl.style.opacity = 0;
+  uniforms.uHover.value = -1;
+  document.body.classList.remove("touring");
+  document.getElementById("tourexit").style.display = "none";
+  controls.enabled = true;
+}
+function tickTour(dt) {
+  tour.t += dt; tour.elapsed += dt;
+  let ch = TOUR[tour.i];
+  if (tour.t >= ch.dur) {
+    tour.i++; tour.t = 0;
+    if (tour.i >= TOUR.length) { endTour(); return; }
+    startChapter(); ch = TOUR[tour.i];
+  }
+  const u = tour.t / ch.dur, k = u * u * (3 - 2 * u);
+  camera.position.lerpVectors(tour.fromC, V3A.fromArray(ch.cam), k);
+  controls.target.lerpVectors(tour.fromT, V3B.fromArray(ch.tgt), k);
+  camera.lookAt(controls.target);
+  if (ch.tick) ch.tick(k);
+  tour.capA = Math.max(0, Math.min(u / 0.07, (1 - u) / 0.10, 1));
+  capEl.style.opacity = tour.capA;
+  // opening title card over the first shot
+  tour.titleA = tour.i === 0
+    ? Math.max(0, Math.min((tour.t - 0.5) / 1.2, (ch.dur - 1.6 - tour.t) / 1.6, 1)) : 0;
+  titleEl.style.opacity = tour.titleA;
+  // landmark spotlight: chapters with lm cycle through named CBD buildings
+  if (ch.lm && LANDMARKS.length) {
+    const li = Math.min(LANDMARKS.length - 1,
+      Math.floor((ch.lm[0] + u * (ch.lm[1] - ch.lm[0])) * LANDMARKS.length));
+    uniforms.uHover.value = LANDMARKS[li].id;
+    tour.lmText = LANDMARKS[li].label;
+  } else if (tour.lmText) {
+    uniforms.uHover.value = -1;
+    tour.lmText = "";
+  }
+  lmEl.textContent = tour.lmText || "";
+  lmEl.style.opacity = tour.lmText ? tour.capA : 0;
+  // ease the soundtrack out through the closing shot (music.stop nulls itself)
+  if (tour.i === TOUR.length - 1 && u > 0.55 && music.stop) music.stop(2.6);
+}
+function wrapText(ctx, text, maxW) {
+  const words = text.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) {
+    const trial = cur ? cur + " " + w : w;
+    if (ctx.measureText(trial).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = trial;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+if (!CanvasRenderingContext2D.prototype.roundRect)   // older-browser fallback
+  CanvasRenderingContext2D.prototype.roundRect =
+    function (x, y, w, h) { this.rect(x, y, w, h); return this; };
+function drawRecFrame() {
+  const cv = renderer.domElement, ctx = tour.ctx;
+  const rs = Math.min(1, (tour.recW || 1920) / cv.width);
+  const rw = Math.round(cv.width * rs), rh = Math.round(cv.height * rs);
+  if (tour.recCv.width !== rw || tour.recCv.height !== rh) {
+    tour.recCv.width = rw; tour.recCv.height = rh;
+  }
+  const W = rw, H = rh, s = H / 900;
+  ctx.drawImage(cv, 0, 0, W, H);
+  // caption with a scrim for legibility over bright ground
+  if (tour.capA > 0.01 && capEl.textContent) {
+    ctx.font = "300 " + Math.round(21 * s) + "px 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+    ctx.textAlign = "center";
+    const lines = wrapText(ctx, capEl.textContent, W * 0.8);
+    const lw = Math.max(...lines.map(ln => ctx.measureText(ln).width));
+    const bh = lines.length * 34 * s + 24 * s;
+    ctx.fillStyle = "rgba(7,10,14," + (0.58 * tour.capA).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - lw / 2 - 22 * s, H * 0.92 - (lines.length - 1) * 34 * s - 30 * s,
+                  lw + 44 * s, bh, 12 * s);
+    ctx.fill();
+    ctx.shadowColor = "rgba(60,180,220,0.6)"; ctx.shadowBlur = 12 * s;
+    ctx.fillStyle = "rgba(238,244,248," + tour.capA.toFixed(3) + ")";
+    lines.forEach((ln, i) =>
+      ctx.fillText(ln, W / 2, H * 0.92 - (lines.length - 1 - i) * 34 * s));
+    ctx.shadowBlur = 0;
+  }
+  // landmark spotlight tag
+  if (tour.lmText && tour.capA > 0.01) {
+    ctx.font = "600 " + Math.round(13 * s) + "px 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+    ctx.textAlign = "center";
+    const tw = ctx.measureText(tour.lmText).width;
+    ctx.fillStyle = "rgba(7,10,14," + (0.62 * tour.capA).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - tw / 2 - 14 * s, H * 0.83 - 17 * s, tw + 28 * s, 26 * s, 8 * s);
+    ctx.fill();
+    ctx.fillStyle = "rgba(159,230,255," + tour.capA.toFixed(3) + ")";
+    ctx.fillText(tour.lmText, W / 2, H * 0.83);
+  }
+  // opening title card
+  if (tour.titleA > 0.01) {
+    ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(255,45,149,0.5)"; ctx.shadowBlur = 26 * s;
+    ctx.fillStyle = "rgba(238,246,252," + tour.titleA.toFixed(3) + ")";
+    ctx.font = "200 " + Math.round(38 * s) + "px 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillText("TĀMAKI MAKAURAU — NIGHT GRID", W / 2, H * 0.40);
+    ctx.shadowBlur = 0;
+    ctx.font = "300 " + Math.round(13 * s) + "px 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillStyle = "rgba(180,203,217," + tour.titleA.toFixed(3) + ")";
+    ctx.fillText("TERRAIN · MATARIKI · THE UNITARY PLAN — AUCKLAND FROM OPEN DATA",
+                 W / 2, H * 0.46);
+    ctx.font = "300 " + Math.round(11 * s) + "px 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillStyle = "rgba(139,149,163," + tour.titleA.toFixed(3) + ")";
+    ctx.fillText("AMY X. CHEN · GITHUB.COM/AMYXQC", W / 2, H * 0.505);
+  }
+  // progress hairline
+  ctx.fillStyle = "rgba(127,231,255,0.55)";
+  ctx.fillRect(0, H - 3 * s, W * (tour.elapsed / TOUR_TOTAL), 2 * s);
+  // north arrow + scale bar, top right
+  const px = W / window.innerWidth;
+  const cxr = W - 44 * s, cyr = 44 * s, R = 20 * s;
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.arc(cxr, cyr, R, 0, 6.284);
+  ctx.fillStyle = "rgba(13,16,21,.8)"; ctx.fill();
+  ctx.strokeStyle = "#2c3542"; ctx.stroke();
+  ctx.translate(cxr, cyr); ctx.rotate(-navState.heading);
+  ctx.fillStyle = "#ff2d95";
+  ctx.beginPath(); ctx.moveTo(0, -R * 0.72);
+  ctx.lineTo(R * 0.26, R * 0.18); ctx.lineTo(0, 0); ctx.lineTo(-R * 0.26, R * 0.18);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  const bw = navState.px * px, bx = W - 24 * s - bw, by = cyr + R + 22 * s;
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = "#e8ebef"; ctx.lineWidth = Math.max(1, 1.5 * s);
+  ctx.beginPath();
+  ctx.moveTo(bx, by - 5 * s); ctx.lineTo(bx, by); ctx.lineTo(bx + bw, by);
+  ctx.lineTo(bx + bw, by - 5 * s); ctx.stroke();
+  ctx.font = Math.round(11 * s) + "px Menlo, Consolas, monospace";
+  ctx.textAlign = "center"; ctx.fillStyle = "#c9d2dc";
+  ctx.fillText(navState.label, bx + bw / 2, by + 14 * s);
+  ctx.globalAlpha = 1;
+}
+for (const [btn, rec] of [["btnTour", false], ["btnRec", true],
+                          ["btnTour2", false], ["btnRec2", true]])
+  document.getElementById(btn).addEventListener("click", () => { endTour(); startTour(rec); });
+document.getElementById("btnFree").addEventListener("click", () =>
+  document.getElementById("intro").classList.add("gone"));
+document.getElementById("tourexit").addEventListener("click", () => endTour());
+const srcModal = document.getElementById("srcmodal");
+document.getElementById("srcopen").addEventListener("click", e => {
+  e.preventDefault();
+  srcModal.classList.add("open");
+});
+srcModal.addEventListener("click", () => srcModal.classList.remove("open"));
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape") { srcModal.classList.remove("open"); endTour(); }
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- animation ----------
+const clock = new THREE.Clock();
+let prevT = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = Math.min(t - prevT, 0.1); prevT = t;
+  if (tour) tickTour(dt); else controls.update();
+  uniforms.uTime.value = t;
+  uniforms.uCam.value.copy(camera.position);
+  if (cycleOn && !tour) {              // 24 h in 4 minutes
+    skyH = (skyH + dt * 0.1) % 24;
+    skySlider.value = skyH;
+  }
+  updateSky();
+  const hh = ("0" + Math.floor(skyH)).slice(-2),
+        mm = ("0" + (((skyH % 1) * 60) | 0)).slice(-2);
+  if (clockEl.textContent !== hh + ":" + mm) clockEl.textContent = hh + ":" + mm;
+  if (fly) {                          // double-click fly-to tween (~0.9 s)
+    fly.t = Math.min(1, fly.t + dt / 0.9);
+    const k = fly.t * fly.t * (3 - 2 * fly.t);
+    controls.target.lerpVectors(fly.fromT, fly.toT, k);
+    camera.position.lerpVectors(fly.fromC, fly.toC, k);
+    if (fly.t >= 1) fly = null;
+  }
+  // bloom breathes with the view: grazing angles stack additive glow across
+  // the whole frame, and close orbits fill the screen with hot pixels — ease
+  // the pass off in both cases so it never washes out
+  const dCam = camera.position.distanceTo(controls.target);
+  const sinEl = Math.max(0, (camera.position.y - controls.target.y) / Math.max(dCam, 1));
+  bloomPass.strength = 0.85 * (0.55 + 0.45 * smooth01(0.06, 0.45, sinEl))
+                            * (0.78 + 0.22 * smooth01(300, 2500, dCam))
+                            * (1.0 - 0.4 * uniforms.uDay.value);  // daylight tames the glow
+  // fog recedes as the camera pulls back, so plan/profile views stay crisp
+  const fogN = Math.max(7000, dCam * 1.25);
+  uniforms.uFogN.value = fogN;
+  uniforms.uFogD.value = fogN * 1.35;
+  scene.fog.near = fogN;
+  scene.fog.far = fogN * 2.4;
+  updateFerries(t);
+  if (trafficGroup.visible) { carsFast.update(t); carsSlow.update(t); }
+  if (railGroup.visible) trains.update(t);
+  let maxBoost = 1;                          // toggle-on flare decays over ~2 s;
+  for (const m of flashMats) {               // the base city dims while it lasts
+    if (m.uniforms.uBoost.value > 1)
+      m.uniforms.uBoost.value = Math.max(1, m.uniforms.uBoost.value - dt * 0.8);
+    if (m.uniforms.uBoost.value > maxBoost) maxBoost = m.uniforms.uBoost.value;
+  }
+  uniforms.uDim.value = Math.max(baseDim, Math.min(0.5, (maxBoost - 1) * 0.3));
+  updateNav();
+  doPick();
+  if (bloomOn) composer.render(); else renderer.render(scene, camera);
+  if (tour && tour.ctx) drawRecFrame();   // composite captions into the recording
+}
+document.getElementById("loading").remove();
+animate();
+})();
+</script>
+</body>
+</html>

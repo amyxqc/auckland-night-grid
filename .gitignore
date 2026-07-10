@@ -1,0 +1,13 @@
+# raw data (large; refetch via build/fetch_*.py or portal downloads — SOURCES.md)
+datasets/
+cache/
+# build artifacts (attached to GitHub Releases instead)
+auckland-scifi*.html
+# recordings & conversions
+*.webm
+*.mp4
+# contrib tile cache (refetchable)
+contrib/tile_cache/
+# OS / editor noise
+.DS_Store
+.vscode/
