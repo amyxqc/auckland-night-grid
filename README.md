@@ -1,6 +1,6 @@
 # Auckland // Night Grid
 
-[![Watch the tour](https://img.youtube.com/vi/VIDEO_ID/maxresdefault.jpg)](https://youtu.be/feJJUionzyo))
+[![Watch the tour](https://img.youtube.com/vi/feJJUionzyo/maxresdefault.jpg)](https://youtu.be/feJJUionzyo)
 
 A cinematic, fully self-contained 3D data portrait of central Tāmaki Makaurau
 (Auckland, New Zealand) — 61,228 building footprints with LiDAR-measured
