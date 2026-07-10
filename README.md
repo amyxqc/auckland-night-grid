@@ -13,6 +13,10 @@ Built for Matariki week 2026. Every light in the scene is a record: an
 OpenStreetMap footprint, a council LiDAR return, a zoning polygon, an
 Auckland Transport route.
 
+**▶ Open the live viewer:** <https://amyxqc.github.io/auckland-night-grid/>
+(~10 MB, desktop browser recommended) — or download it from the
+[v1.0 release](https://github.com/amyxqc/auckland-night-grid/releases/tag/v1.0).
+
 ## Highlights
 
 - **Measured heights, honestly labeled** — 319 OSM `height` tags and 1,475
